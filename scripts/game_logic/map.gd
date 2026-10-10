@@ -12,12 +12,19 @@ enum CellType {
 	ERROR = 99,
 }
 
+
+#Tileset data
+#TODO: potentially move it somewhere?
 const ENEMY_COLLECTION_ID = 1
 
-@export var closed_tile: Vector2i
-@export var mark_tile: Vector2i
-@export var empty_tiles: Array[Vector2i]
-@export var hidden_tile: Vector2i
+var _empty_cell_row: int = 0
+var _empty_cell_tiles: Array[Vector2i]
+var _empty_tiles_weights: Array[float]
+var _numbered_tiles_row: int = 1
+var _numbered_tiles: Array[Vector2i]
+var _closed_tile: Vector2i = Vector2i(0, 2)
+var _mark_tile: Vector2i = Vector2i(1, 2)
+var _hidden_tile: Vector2i = Vector2i(3, 2)
 
 var size: Vector2i = Vector2i(0, 0)
 var _directions: Array[Vector2i] = []
@@ -30,6 +37,8 @@ var _modifier_list: ModifiersList
 # Used for an O(1) win check instead of scanning the whole board.
 var _opened_safe_cells: int = 0
 var _safe_cells: int = 0
+var _rng: RandomNumberGenerator
+
 
 @onready var board: TileMapLayer = $Board
 @onready var top_board: TileMapLayer = $Cells
@@ -37,6 +46,7 @@ var _safe_cells: int = 0
 
 func _ready() -> void:
 	_build_directions()
+	_build_tileset_coords()
 
 
 func set_map_data(map_data: Array[Array]) -> void:
@@ -61,7 +71,13 @@ func reset_map_data() -> void:
 	_map_data = []
 
 
-func update_visual_map() -> void:
+func update_visual_map(gen_seed: int = -1) -> void:
+	_rng = RandomNumberGenerator.new()
+	if gen_seed != -1:
+		_rng.seed = gen_seed
+	else:
+		_rng.seed = randi()
+
 	top_board.clear()
 	board.clear()
 	for x in range(size.x):
@@ -74,11 +90,11 @@ func update_visual_map() -> void:
 				continue
 
 			if not tile_data.opened:
-				top_board.set_cell(pos, 0, closed_tile)
+				top_board.set_cell(pos, 0, _closed_tile)
 			if tile_data.marked:
-				top_board.set_cell(pos, 0, mark_tile)
-
+				top_board.set_cell(pos, 0, _mark_tile)
 			_set_number_tile(pos, tile_data.enemies_count)
+
 
 
 func _set_number_tile(pos: Vector2i, count: int) -> void:
@@ -86,9 +102,14 @@ func _set_number_tile(pos: Vector2i, count: int) -> void:
 	if _modifier_list:
 		hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
 	if hide_modifier and count in hide_modifier.hidden_values:
-		board.set_cell(pos, 0, hidden_tile)
+		board.set_cell(pos, 0, _hidden_tile)
 	else:
-		board.set_cell(pos, 0, empty_tiles[count])
+		var tile_coords: Vector2i
+		if count == 0:
+			tile_coords = _empty_cell_tiles[_rng.rand_weighted(_empty_tiles_weights)]
+		else:
+			tile_coords = _numbered_tiles[count - 1]
+		board.set_cell(pos, 0, tile_coords)
 
 
 func reset_enemies() -> void:
@@ -102,6 +123,7 @@ func reset_enemies() -> void:
 			_map_data[x][y].type == CellType.EMPTY:
 				_map_data[x][y].type = CellType.EMPTY
 				_set_number_tile(Vector2i(x, y), 0)			
+
 	_enemies_on_map.clear()
 	_enemies_to_update.clear()
 
@@ -188,7 +210,9 @@ func get_cell_type(pos: Vector2i) -> CellType:
 	return CellType.ERROR
 
 
+
 func get_neighbour_cells(pos: Vector2i, closed_unmarked_only: bool = false) -> Array[Vector2i]:
+
 	var neighbours: Array[Vector2i] = []
 	for dir in _directions:
 		var new_pos = pos + dir
@@ -295,8 +319,9 @@ func close_cell(pos: Vector2i) -> void:
 		if cell_data.type != CellType.ENEMY:
 			_opened_safe_cells -= 1
 		cell_data.opened = false
-		top_board.set_cell(pos, 0, closed_tile)
+		top_board.set_cell(pos, 0, _closed_tile)
 		cell_closed.emit(pos)
+
 
 
 func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
@@ -344,12 +369,12 @@ func mark_cell(pos: Vector2i) -> void:
 	if cell_data.marked == false:
 		print("Cell marked: " + str(pos))
 		cell_data.marked = true
-		top_board.set_cell(pos, 0, mark_tile)
+		top_board.set_cell(pos, 0, _mark_tile)
 		cell_marked.emit(true)
 	elif cell_data.marked == true:
 		print("Cell unmarked: " + str(pos))
 		cell_data.marked = false
-		top_board.set_cell(pos, 0, closed_tile)
+		top_board.set_cell(pos, 0, _closed_tile)
 		cell_marked.emit(false)
 
 
@@ -426,12 +451,34 @@ func update_enemies() -> void:
 	_enemies_to_update.clear()
 
 
+
 func _build_directions() -> void:
 	_directions.clear()
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			if x != 0 or y != 0:
 				_directions.append(Vector2i(x, y))
+
+
+func _build_tileset_coords() -> void:
+	var atlas_source: TileSetAtlasSource = board.tile_set.get_source(0)
+
+	var ind: int = 0
+	var has_tile: bool = atlas_source.has_tile(Vector2i(ind, _empty_cell_row))
+	assert(has_tile)
+	
+	while has_tile:
+		_empty_cell_tiles.append(Vector2i(ind, _empty_cell_row))
+		var tile_data: TileData = atlas_source.get_tile_data(Vector2i(ind, _empty_cell_row), 0)
+		var prob_value: float = tile_data.get_custom_data("probability")
+		assert(prob_value > 0)
+		_empty_tiles_weights.append(prob_value)
+		ind += 1
+		has_tile = atlas_source.has_tile(Vector2i(ind, _empty_cell_row))
+
+	for i in range(0, 7):
+		assert(atlas_source.has_tile(Vector2i(i, _numbered_tiles_row)))
+		_numbered_tiles.append(Vector2i(i, _numbered_tiles_row))
 
 
 class MapTileData:
