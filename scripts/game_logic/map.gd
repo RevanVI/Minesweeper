@@ -41,7 +41,7 @@ var _rng: RandomNumberGenerator
 
 
 @onready var board: TileMapLayer = $Board
-@onready var top_board: TileMapLayer = $Cells
+@onready var top_board: TopLayer = $Cells
 
 
 func _ready() -> void:
@@ -84,6 +84,7 @@ func update_visual_map(gen_seed: int = -1) -> void:
 	else:
 		_rng.seed = randi()
 
+	top_board.reset_layer()
 	top_board.clear()
 	board.clear()
 	for x in range(size.x):
@@ -298,7 +299,7 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	if cell_data.opened == false:
 		cell_data.opened = true
-		top_board.erase_cell(pos)
+		top_board.add_cells_to_fade_out([pos])
 		opened_cells.append(pos)
 		#print("Map: top_board opened: " + str(opened_cells))
 		if cell_data.type == CellType.ENEMY:
@@ -343,9 +344,8 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 		assert(cell_data.type != CellType.ENEMY, "Map: tried to reveal enemy tile as empty neighbour")
 		if (cell_data.type == CellType.ENEMY):
 			continue
-
 		cell_data.opened = true
-		top_board.erase_cell(cur_cell)
+		top_board.add_cells_to_fade_out([cur_cell])
 		opened_cells.append(cur_cell)
 		_opened_safe_cells += 1
 		if cell_data.enemies_count == 0:
