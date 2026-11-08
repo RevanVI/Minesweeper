@@ -13,13 +13,14 @@ extends Resource
 @export var random_modifiers: Array[ModifierBase]
 # count of random_modifiers to choose
 @export var modifiers_count: int
-# not used for now. Potentially will be used for text and art selections
-@export var mine_type: MineType 
+# possible ine types
+@export var mine_types: Array[MineType]
 
 
 var _enemies: Dictionary[PackedScene, int]
 var _modifiers: Array[ModifierBase]
 var _rng: RandomNumberGenerator
+var _mine_type: MineType
 
 
 func get_enemy_count() -> int:
@@ -38,6 +39,10 @@ func get_generation_seed() -> int:
 	if _rng:
 		return _rng.seed
 	return -1
+
+
+func get_mine_type() -> MineType:
+	return _mine_type
 
 
 func generate_level(index: int, gen_seed: int = -1) -> void:
@@ -71,4 +76,7 @@ func generate_level(index: int, gen_seed: int = -1) -> void:
 			var modif: ModifierBase = modifiers_copy[rand_index]
 			modifiers_copy.remove_at(rand_index)
 			_modifiers.append(modif)
+
+	var mine_type_ind: int = _rng.seed % len(mine_types)
+	_mine_type = mine_types[mine_type_ind]
 	

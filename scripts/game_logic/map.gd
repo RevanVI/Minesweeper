@@ -42,6 +42,7 @@ var _rng: RandomNumberGenerator
 
 @onready var board: TileMapLayer = $Board
 @onready var top_board: TopLayer = $Cells
+@onready var environment_color: CanvasModulate = $EnvironmentColor
 
 
 func _ready() -> void:
@@ -56,11 +57,26 @@ func set_map_data(map_data: Array[Array]) -> void:
 func set_modifiers(modifiers: ModifiersList) -> void:
 	_modifier_list = modifiers
 
+	var darkened_mode: ModifierDarkScene = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.DARK_SCENE)
+	if darkened_mode:
+		environment_color.color = darkened_mode.dark_color	
 
-func set_mine_type(mine_type: MineType) -> void:
+
+func set_mine_type(mine_type: MineType, screen_effects_attach_node: Node2D) -> void:
 	board.tile_set = mine_type.tile_set
 	top_board.tile_set = mine_type.tile_set
 	_build_tileset_coords()
+
+	for item in mine_type.screen_effects:
+		var vfx_node = item.instantiate()
+		screen_effects_attach_node.add_child(vfx_node)
+	
+	environment_color.color = mine_type.ambient_color
+	if _modifier_list == null:
+		return
+	var darkened_mode: ModifierDarkScene = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.DARK_SCENE)
+	if darkened_mode:
+		environment_color.color = darkened_mode.dark_color
 
 
 func reset_map_data() -> void:

@@ -7,7 +7,9 @@
 [ext_resource type="Script" uid="uid://bctw4kxi4vc55" path="res://scripts/game_logic/modifiers/modifier_hidden_cells.gd" id="4_flrxs"]
 [ext_resource type="Script" uid="uid://dcqrwipyxpal8" path="res://scripts/game_logic/map.gd" id="4_hunvx"]
 [ext_resource type="Resource" uid="uid://bdagpmm7wtj4" path="res://resources/mine_types/cave.tres" id="5_ag5ul"]
+[ext_resource type="Script" uid="uid://dkhu1ccasfo6v" path="res://scripts/game_logic/mine_type.gd" id="5_h11qe"]
 [ext_resource type="Script" uid="uid://cs1vbc21bgmff" path="res://scripts/game_logic/modifiers/modifier_undo_blocked.gd" id="5_hunvx"]
+[ext_resource type="Resource" uid="uid://tt7336ogom4b" path="res://resources/mine_types/grass.tres" id="6_vq6p2"]
 [ext_resource type="Script" uid="uid://bw7brsh2ne4no" path="res://scripts/game_logic/game_manager.gd" id="7_ag5ul"]
 [ext_resource type="Script" uid="uid://cqh3xxrgi3ncc" path="res://scripts/game_logic/camera_controller.gd" id="7_flrxs"]
 [ext_resource type="Resource" uid="uid://g6am2v5ifsx1" path="res://resources/generators/map_generator_base.tres" id="7_rgud8"]
@@ -28,7 +30,7 @@ map_generator = ExtResource("7_rgud8")
 enemies = Dictionary[PackedScene, Vector2i]({
 ExtResource("2_4do5o"): Vector2i(5, 5)
 })
-mine_type = ExtResource("5_ag5ul")
+mine_types = Array[ExtResource("5_h11qe")]([ExtResource("6_vq6p2")])
 metadata/_custom_type_script = "uid://diqmvisuttd5h"
 
 [sub_resource type="Resource" id="Resource_rgud8"]
@@ -44,6 +46,7 @@ metadata/_custom_type_script = "uid://cs1vbc21bgmff"
 
 [sub_resource type="Resource" id="Resource_kfc2u"]
 script = ExtResource("8_rgud8")
+dark_color = Color(0.10722888, 0.18990973, 0.24275506, 1)
 tags = Array[int]([3])
 metadata/_custom_type_script = "uid://r6fpn671ofh5"
 
@@ -56,7 +59,7 @@ ExtResource("2_4do5o"): Vector2i(7, 7)
 })
 random_modifiers = Array[ExtResource("3_hunvx")]([SubResource("Resource_rgud8"), SubResource("Resource_ag5ul"), SubResource("Resource_kfc2u")])
 modifiers_count = 1
-mine_type = ExtResource("5_ag5ul")
+mine_types = Array[ExtResource("5_h11qe")]([ExtResource("5_ag5ul")])
 metadata/_custom_type_script = "uid://diqmvisuttd5h"
 
 [sub_resource type="Resource" id="Resource_j0ndl"]
@@ -72,6 +75,7 @@ metadata/_custom_type_script = "uid://cs1vbc21bgmff"
 
 [sub_resource type="Resource" id="Resource_uskt0"]
 script = ExtResource("8_rgud8")
+dark_color = Color(0.105882354, 0.1882353, 0.24313726, 1)
 tags = Array[int]([3])
 metadata/_custom_type_script = "uid://r6fpn671ofh5"
 
@@ -84,7 +88,7 @@ ExtResource("2_4do5o"): Vector2i(15, 15)
 })
 random_modifiers = Array[ExtResource("3_hunvx")]([SubResource("Resource_j0ndl"), SubResource("Resource_h11qe"), SubResource("Resource_uskt0")])
 modifiers_count = 2
-mine_type = ExtResource("5_ag5ul")
+mine_types = Array[ExtResource("5_h11qe")]([ExtResource("5_ag5ul")])
 metadata/_custom_type_script = "uid://diqmvisuttd5h"
 
 [sub_resource type="Gradient" id="Gradient_j0ndl"]
@@ -131,6 +135,8 @@ texture = SubResource("GradientTexture2D_7ae3m")
 
 [node name="Map" type="Node2D" parent="." unique_id=931742534]
 script = ExtResource("4_hunvx")
+
+[node name="EnvironmentColor" type="CanvasModulate" parent="Map" unique_id=79513629]
 
 [node name="Board" type="TileMapLayer" parent="Map" unique_id=465984437]
 texture_filter = 1

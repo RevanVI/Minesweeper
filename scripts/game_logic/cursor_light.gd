@@ -16,19 +16,13 @@ enum LightSize {
 	set(new_light_enabled):
 		light_enabled = new_light_enabled
 		_update_light_enabled()
-@export var scene_darkened: bool = true:
-	set(new_scene_darkened):
-		scene_darkened = new_scene_darkened
-		_update_scene_lighting()
 
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
-@onready var canvas_modulate: CanvasModulate = $CanvasModulate
 
 
 func _ready() -> void:
 	_update_light_size()
 	_update_light_enabled()
-	_update_scene_lighting()
 
 
 func _process(_delta: float) -> void:
@@ -41,10 +35,6 @@ func _process(_delta: float) -> void:
 func _update_light_size() -> void:
 	print(LightSize.keys()[light_size])
 	anim_player.play(str(LightSize.keys()[light_size]))
-
-
-func _update_scene_lighting() -> void:
-	canvas_modulate.visible = scene_darkened
 
 
 func _update_light_enabled() -> void:

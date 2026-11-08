@@ -175,9 +175,6 @@ script = ExtResource("2_g1n0x")
 libraries/ = SubResource("AnimationLibrary_0xggp")
 autoplay = &"L64"
 
-[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=1401497375]
-color = Color(0.03534624, 0.035346247, 0.03534623, 1)
-
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1571213273]
 visible = false
 texture = SubResource("GradientTexture2D_xrivr")
