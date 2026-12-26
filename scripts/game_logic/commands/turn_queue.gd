@@ -10,6 +10,10 @@ var current_turn: int
 var turn_commands: Array[Command]
 var is_turn_processing: bool = false
 
+# Commands requested while the queue is busy (executing or undoing) are
+# buffered here and run (in request order) once the current operation ends.
+var _pending_commands: Array[Command] = []
+
 
 func _init() -> void:
 	turn_queue = []
@@ -17,8 +21,19 @@ func _init() -> void:
 
 
 func add_command(command: Command) -> void:
+	if is_turn_processing:
+		_pending_commands.append(command)
+		return
+
 	print("Add command started")
 	is_turn_processing = true
+	_run(command)
+	_drain_pending()
+	is_turn_processing = false
+	print("Add command ended")
+
+
+func _run(command: Command) -> void:
 	command.execute()
 	turn_commands.append(command)
 
@@ -30,13 +45,19 @@ func add_command(command: Command) -> void:
 		current_turn += 1
 		turn_changed.emit(current_turn)
 
-	is_turn_processing = false
-	print("Add command ended")
+
+func _drain_pending() -> void:
+	if _pending_commands.size() > 0:
+		print("TurnQueue: drain_pending")
+	while _pending_commands.size() > 0:
+		_run(_pending_commands.pop_front())
 
 
 func reset() -> void:
 	turn_queue.clear()
 	turn_commands.clear()
+	_pending_commands.clear()
+	is_turn_processing = false
 	current_turn = 0
 	turn_changed.emit(current_turn)
 
@@ -62,6 +83,11 @@ func undo(count: int) -> void:
 			turn_changed.emit(current_turn)
 
 	turn_queue.resize(current_turn)
+	# Commands requested during an undo are not expected to happen.
+	# Assert to notice it during development, then discard so the
+	# late request never lands on the already-reverted board.
+	assert(_pending_commands.size() == 0, "TurnQueue: command requested during undo - decide intended behavior (run late vs discard)")
+	_pending_commands.clear()
 	is_turn_processing = false
 	undo_ended.emit()
 
