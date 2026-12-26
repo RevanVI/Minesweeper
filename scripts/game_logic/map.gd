@@ -271,7 +271,7 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 			if cell_data.enemies_count == 0:
 				var res = reveal_empty_neighbours(pos)
 				opened_cells.append_array(res)
-			cell_opened.emit(cell_data.type)
+			cell_opened.emit(cell_data.type, null)
 	return opened_cells
 
 
