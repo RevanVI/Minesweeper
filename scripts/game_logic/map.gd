@@ -256,6 +256,9 @@ func get_openable_cell_pos(global_pos: Vector2) -> Vector2i:
 
 func open_cell(pos: Vector2i) -> Array[Vector2i]:
 	print("Map: open cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to open incorrect cell")
+		return []
 
 	var opened_cells: Array[Vector2i] = []
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
@@ -279,8 +282,10 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 
 func close_cell(pos: Vector2i) -> void:
 	print("Map: close cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to close incorrect cell")
+		return
 
-	#TODO: check valid position?
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	if cell_data.opened:
 		if cell_data.type != CellType.ENEMY:
@@ -317,12 +322,17 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 
 func get_markable_cell_pos(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
-	if is_pos_playable(cell_pos) and 	_map_data[cell_pos.x][cell_pos.y].opened == false:
+	if is_pos_playable(cell_pos) and _map_data[cell_pos.x][cell_pos.y].opened == false:
 		return cell_pos
 	return Vector2i(-1, -1)
 
 
 func mark_cell(pos: Vector2i) -> void:
+	print("Map: mark cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to mark incorrect cell")
+		return
+
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	if cell_data.opened == true:
 		return
