@@ -195,12 +195,12 @@ func pause() -> void:
 
 
 func undo() -> void:
-	var undo_count = _character.get_undo_count()
-	if (game_state == GameState.BATTLE or \
+	if get_undo_status() and\
+	(game_state == GameState.BATTLE or \
 	game_state == GameState.GAME_OVER ) and \
-	undo_count > 0 and \
 	turn_queue.is_undo_possible() and\
 	turn_queue.is_turn_processing == false:
+		var undo_count = _character.get_undo_count()
 		undo_count -= 1
 		undo_count_changed.emit(undo_count)
 		_character.set_undo_count(undo_count)
