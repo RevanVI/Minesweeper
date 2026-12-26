@@ -63,6 +63,8 @@ func populate_map(map_ref: Map, start_pos: Vector2i) -> bool:
 
 	assert(success, "ERROR: " + str(max_generation_attempts) + " to populate map failed")
 	if success:
+		# all enemies are placed as data first, then spawned as scenes in one batch
+		map.update_enemies()
 		map.compute_safe_cells_count()
 
 	return success

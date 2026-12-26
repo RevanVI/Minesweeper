@@ -23,6 +23,7 @@ var size: Vector2i = Vector2i(0, 0)
 var _directions: Array[Vector2i] = []
 var _enemies: Dictionary[PackedScene, int] = { }
 var _enemies_on_map: Dictionary[Vector2i, Enemy] = { }
+var _pending_enemies: Dictionary[Vector2i, PackedScene] = { }
 var _map_data: Array[Array]
 var _modifier_list: ModifiersList
 # Running count of opened safe cells and the total number of safe cells.
@@ -51,6 +52,7 @@ func reset_map() -> void:
 	board.clear()
 	_enemies = { }
 	_enemies_on_map = { }
+	_pending_enemies = { }
 	_opened_safe_cells = 0
 	_safe_cells = 0
 	top_board.modulate.a = 1
@@ -104,6 +106,7 @@ func reset_board() -> void:
 				_map_data[x][y].type = CellType.EMPTY
 				board.set_cell(Vector2i(x, y), 0, empty_tiles[0])
 	_enemies_on_map.clear()
+	_pending_enemies.clear()
 
 
 func get_limits_global() -> Rect2:
@@ -261,7 +264,9 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 		opened_cells.append(pos)
 		#print("Map: top_board opened: " + str(opened_cells))
 		if cell_data.type == CellType.ENEMY:
-			cell_opened.emit(cell_data.type, _enemies_on_map[pos])
+			var enemy: Enemy = _enemies_on_map.get(pos)
+			assert(enemy != null, "Map: enemy cell opened without spawned enemy at " + str(pos))
+			cell_opened.emit(cell_data.type, enemy)
 		else:
 			_opened_safe_cells += 1
 			if cell_data.enemies_count == 0:
@@ -364,21 +369,9 @@ func create_enemy_collection(enemies: Array[PackedScene]) -> void:
 
 
 func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
-	var enemy_collection_id = _enemies[enemy_scene]
+	# Data only: scene tiles are spawned later in one batch by update_enemies().
+	_pending_enemies[pos] = enemy_scene
 	_map_data[pos.x][pos.y].type = CellType.ENEMY
-
-	#TODO: should it be here?
-	board.set_cell(pos, ENEMY_COLLECTION_ID, Vector2i(0, 0), enemy_collection_id)
-
-	# tilemap updates at the end of the frame
-	# this means that _ready() on spawned scene will be called only then
-	# we need to store ref to spawned scene so force tilemap update with update_internals()
-	#TODO: can be heavy on perf. check on big map, make it better and frame independent?
-	board.update_internals()
-
-	var last_ind = board.get_child_count()
-	var child_scene = board.get_children()[last_ind - 1] as Enemy
-	_enemies_on_map[pos] = child_scene
 
 	var neighbours: Array[Vector2i] = get_neighbour_cells(pos)
 	for neighbour in neighbours:
@@ -394,6 +387,30 @@ func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
 				board.set_cell(neighbour, 0, hidden_tile)
 			else:
 				board.set_cell(neighbour, 0, empty_tiles[data.enemies_count])
+
+
+func update_enemies() -> void:
+	for pos in _pending_enemies:
+		var enemy_scene: PackedScene = _pending_enemies[pos]
+		var enemy_collection_id: int = _enemies[enemy_scene]
+		board.set_cell(pos, ENEMY_COLLECTION_ID, Vector2i(0, 0), enemy_collection_id)
+
+	# tilemap updates at the end of the frame
+	# this means that _ready() on spawned scene will be called only then
+	# we need to store refs to spawned scenes so force tilemap update with update_internals()
+	board.update_internals()
+
+	for pos in _pending_enemies:
+		var tile_pos: Vector2 = board.map_to_local(pos)
+		var enemy: Enemy = null
+		for candidate in board.get_children():
+			if candidate is Enemy and candidate.position.distance_to(tile_pos) < 0.5:
+				enemy = candidate
+				break
+		assert(enemy != null, "Map: no spawned enemy found for cell " + str(pos))
+		_enemies_on_map[pos] = enemy
+
+	_pending_enemies.clear()
 
 
 func _build_directions() -> void:
