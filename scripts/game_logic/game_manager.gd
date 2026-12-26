@@ -3,7 +3,8 @@ extends Node2D
 
 signal mark_count_changed(mark_count: int)
 signal undo_count_changed(undo_count: int)
-signal undo_status_changed(available: bool)
+signal undo_availability_changed(available: bool)
+signal undo_processed_changed(active: bool)
 signal game_state_changed(game_state: GameState)
 signal turn_changed(turn_count: int)
 signal battle_time_changed(battle_time: int)
@@ -41,6 +42,8 @@ var _character: Character
 func _ready():
 	game_state = GameState.INIT
 	turn_queue.turn_changed.connect(_on_turn_end)
+	turn_queue.undo_started.connect(_on_undo_process_change.bind(true))
+	turn_queue.undo_ended.connect(_on_undo_process_change.bind(false))
 	map.cell_marked.connect(_on_cell_marked)
 	map.cell_opened.connect(_on_cell_opened)
 
@@ -51,12 +54,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("LeftMouseButton"):
 		var global_pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		var cell_pos = map.get_cell_pos_from_global(global_pos)
+		if cell_pos == Vector2i(-1, -1):
+			return
+
+		# populate map on first click and start turn 1 immediately
 		if game_state == GameState.START:
-			var cell_pos = map.get_cell_pos_from_global(global_pos)
 			map_generator.populate_map(map, cell_pos)
 			change_game_state(GameState.BATTLE)
-			
-		var cell_pos = map.get_openable_cell_pos(global_pos)
+		
+		cell_pos = map.get_openable_cell_pos(global_pos)
 		if cell_pos != Vector2i(-1, -1):
 			var command = OpenCellsCommand.new(map, cell_pos)
 			turn_queue.add_command(command)
@@ -84,7 +91,7 @@ func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	_modifier_list = ModifiersList.new()
 	_modifier_list.add_modifiers(level_info.get_modifiers_data())
 	if _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.UNDO_BLOCKED):
-		undo_status_changed.emit(false)
+		undo_availability_changed.emit(false)
 
 	var cursor_lights = find_children("*", "CursorLight", true, false)
 	for light in cursor_lights:
@@ -123,7 +130,7 @@ func change_game_state(new_state: GameState) -> void:
 		return
 
 	_game_state_changing = true
-	exit_state(game_state)
+	await exit_state(game_state)
 	enter_state(new_state)
 	_prev_game_state = game_state
 	game_state = new_state
@@ -178,6 +185,9 @@ func check_board_cleared() -> void:
 
 
 func pause() -> void:
+	if game_state == GameState.GAME_OVER or \
+		game_state == GameState.GAME_WIN:
+		return
 	if game_state == GameState.PAUSE:
 		change_game_state(_prev_game_state)
 	else:
@@ -189,7 +199,8 @@ func undo() -> void:
 	if (game_state == GameState.BATTLE or \
 	game_state == GameState.GAME_OVER ) and \
 	undo_count > 0 and \
-	turn_queue.is_undo_possible():
+	turn_queue.is_undo_possible() and\
+	turn_queue.is_turn_processing == false:
 		undo_count -= 1
 		undo_count_changed.emit(undo_count)
 		_character.set_undo_count(undo_count)
@@ -241,3 +252,7 @@ func _is_input_available() -> bool:
 		return false
 	
 	return true
+
+
+func _on_undo_process_change(status: bool) -> void:
+	undo_processed_changed.emit(status)

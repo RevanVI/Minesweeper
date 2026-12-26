@@ -47,7 +47,8 @@ func set_modifiers(modifiers: ModifiersList) -> void:
 	_modifier_list = modifiers
 
 
-func reset_map() -> void:
+func reset_map_data() -> void:
+	# Clears all map data (enemy count, object placement, current state in game)
 	top_board.clear()
 	board.clear()
 	_enemies = { }
@@ -57,6 +58,7 @@ func reset_map() -> void:
 	_safe_cells = 0
 	top_board.modulate.a = 1
 	board.modulate.a = 1
+	_map_data = []
 
 
 func update_visual_map() -> void:
@@ -85,28 +87,22 @@ func update_visual_map() -> void:
 				board.set_cell(pos, 0, empty_tiles[tile_data.enemies_count])
 
 
-func reset_top_board() -> void:
-	top_board.clear()
-	assert(size.x != 0 and size.y != 0)
+func reset_enemies() -> void:
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable:
-				_map_data[x][y].opened = false
-				_map_data[x][y].marked = false
-				top_board.set_cell(Vector2i(x, y), 0, closed_tile)
-
-
-func reset_board() -> void:
-	board.clear()
-	assert(size.x != 0 and size.y != 0)
-	for x in range(size.x):
-		for y in range(size.y):
-			if _map_data[x][y].playable:
-				_map_data[x][y].enemies_count = 0
+			if _map_data[x][y].playable == false:
+				continue
+			
+			_map_data[x][y].enemies_count = 0			
+			if  _map_data[x][y].type == CellType.ENEMY or \
+			_map_data[x][y].type == CellType.EMPTY:
 				_map_data[x][y].type = CellType.EMPTY
-				board.set_cell(Vector2i(x, y), 0, empty_tiles[0])
+				board.set_cell(Vector2i(x, y), 0, empty_tiles[0])			
 	_enemies_on_map.clear()
 	_pending_enemies.clear()
+
+	# for now this function is not supposed to be run after game start
+	assert(_opened_safe_cells == 0)
 
 
 func get_limits_global() -> Rect2:

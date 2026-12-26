@@ -9,6 +9,7 @@ var _damage: int
 func _init(character: Character, enemy: Enemy) -> void:
 	super()
 	_character = character
+	assert(enemy is Enemy, "EnemyEnteredCommand: enemy parameter is not valid class")
 	_enemy = enemy
 
 

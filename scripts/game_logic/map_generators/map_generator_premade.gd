@@ -18,7 +18,7 @@ func generate_empty_map(map_ref: Map, enemies_data: Dictionary[PackedScene, int]
 	chosen_map = _rng.randi_range(0, premade_maps.size() - 1)
 
 	map = map_ref
-	map.reset_map()
+	map.reset_map_data()
 	map.size = premade_maps[chosen_map].map_size
 	enemies_info = enemies_data
 	_modifier_list = modifiers

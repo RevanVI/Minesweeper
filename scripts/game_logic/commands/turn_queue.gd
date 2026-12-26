@@ -10,6 +10,10 @@ var current_turn: int
 var turn_commands: Array[Command]
 var is_turn_processing: bool = false
 
+# there is small chance that turn can be reset in undo or _run while they wait for coroutines
+# use simple counter to identify if our process is outdated
+var reset_count: int = 0
+
 # Commands requested while the queue is busy (executing or undoing) are
 # buffered here and run (in request order) once the current operation ends.
 var _pending_commands: Array[Command] = []
@@ -59,11 +63,13 @@ func reset() -> void:
 	_pending_commands.clear()
 	is_turn_processing = false
 	current_turn = 0
+	reset_count += 1
 	turn_changed.emit(current_turn)
 
 
 func undo(count: int) -> void:
 	print('TurnQueue: undo. Turns to undo: ' + str(count))
+	var current_reset_count = reset_count
 	is_turn_processing = true
 	var turn_pause = 0.2
 	undo_started.emit()
@@ -76,6 +82,11 @@ func undo(count: int) -> void:
 			print('TurnQueue: undo command ' + str(i))
 			turn_commands[i].undo()
 			await get_tree().create_timer(turn_pause).timeout
+			if current_reset_count != reset_count:
+				# all info is outdated and reset already
+				assert(current_reset_count == reset_count, "TurnQueue: reset is called during undo processing")
+				print("ERROR: TurnQueue reset is called during undo processing")
+				return
 		turn_commands.clear()
 
 		if count > 0:
