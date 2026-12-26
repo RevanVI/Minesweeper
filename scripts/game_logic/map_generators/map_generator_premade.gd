@@ -37,7 +37,8 @@ func generate_empty_map(map_ref: Map, enemies_data: Dictionary[PackedScene, int]
 
 func spawn_enemies(start_pos: Vector2i) -> bool:
 	var possible_cells: Array[Vector2i] = []
-	if use_stored_enemy_position and premade_maps[chosen_map].enemies_position_stored:
+	var is_enemies_stored: bool = use_stored_enemy_position and premade_maps[chosen_map].enemies_position_stored
+	if is_enemies_stored:
 		for x in range(map.size.x):
 			for y in range(map.size.y):
 				if premade_maps[chosen_map].map_data[x][y] == MapResource.CellData.ENEMY:
@@ -45,7 +46,7 @@ func spawn_enemies(start_pos: Vector2i) -> bool:
 	else:
 		possible_cells = map.get_empty_cells()
 
-	if use_stored_enemy_position == false:
+	if is_enemies_stored == false:
 		# TODO: think about that
 		# main point of exclusion of starter cells to avoid immediate game fail
 		# should it be possible in premade maps?
@@ -69,7 +70,7 @@ func spawn_enemies(start_pos: Vector2i) -> bool:
 			var random_pos = possible_cells[ind]
 			possible_cells.erase(random_pos)
 
-			if not use_stored_enemy_position and not premade_maps[chosen_map].enemies_position_stored:
+			if is_enemies_stored == false:
 				if validate_enemy_placement(random_pos) == false:
 					continue
 
