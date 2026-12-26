@@ -65,7 +65,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		
 		cell_pos = map.get_openable_cell_pos(global_pos)
 		if cell_pos != Vector2i(-1, -1):
-			var command = OpenCellsCommand.new(map, cell_pos)
+			var command = OpenCellsCommand.new(map, cell_pos, _character)
 			turn_queue.add_command(command)
 			var end_turn = EndTurnCommand.new()
 			turn_queue.add_command(end_turn)
@@ -228,10 +228,7 @@ func _on_cell_marked(value: bool) -> void:
 
 
 func _on_cell_opened(cell_type: Map.CellType, opened_obj: Node = null) -> void:
-	if cell_type == Map.CellType.ENEMY:
-		var command = EnemyEnteredCommand.new(_character, opened_obj as Enemy)
-		turn_queue.add_command(command)
-	else:
+	if cell_type != Map.CellType.ENEMY:
 		check_board_cleared()
 
 

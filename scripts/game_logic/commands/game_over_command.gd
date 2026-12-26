@@ -4,8 +4,9 @@ extends Command
 
 var undo_callback: Callable
 
-func execute() -> void:
+func execute() -> Array[Command]:
 	print("Game lost")
+	return []
 
 
 func undo() -> void:

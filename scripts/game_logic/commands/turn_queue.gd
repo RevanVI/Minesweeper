@@ -38,8 +38,13 @@ func add_command(command: Command) -> void:
 
 
 func _run(command: Command) -> void:
-	command.execute()
+	var follow_ups: Array[Command] = command.execute()
 	turn_commands.append(command)
+
+	# Follow-ups returned by execute() are buffered and run in the same
+	# turn, right after the command that produced them.
+	for follow_up in follow_ups:
+		_pending_commands.append(follow_up)
 
 	if command is EndTurnCommand:
 		print("TurnQueue: end turn. Commands at turn: " + str(turn_commands.size()))

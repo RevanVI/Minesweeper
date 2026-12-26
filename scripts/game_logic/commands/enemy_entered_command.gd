@@ -13,9 +13,10 @@ func _init(character: Character, enemy: Enemy) -> void:
 	_enemy = enemy
 
 
-func execute() -> void:
+func execute() -> Array[Command]:
 	_damage = _enemy.get_damage()
 	_character.take_damage(_damage)
+	return []
 
 
 func undo() -> void:

@@ -158,6 +158,10 @@ func get_enemies_cells() -> Array[Vector2i]:
 	return enemies_cells
 
 
+func get_enemy_at(pos: Vector2i) -> Enemy:
+	return _enemies_on_map.get(pos)
+
+
 func is_board_cleared() -> bool:
 	return _safe_cells > 0 and _opened_safe_cells == _safe_cells
 
