@@ -241,17 +241,13 @@ func is_cell_marked(pos: Vector2i) -> bool:
 	return cell_data.marked
 
 
-func open_cell_at_global_position(global_pos: Vector2) -> bool:
+func get_openable_cell_pos(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
-	if is_pos_playable(cell_pos) == false:
-		return false
-	if _map_data[cell_pos.x][cell_pos.y].opened == false and \
+	if is_pos_playable(cell_pos) and \
+	_map_data[cell_pos.x][cell_pos.y].opened == false and \
 	_map_data[cell_pos.x][cell_pos.y].marked == false:
-		var command = OpenCellsCommand.new(self, cell_pos)
-		#TODO: some other way to send commands
-		get_tree().get_first_node_in_group("GameManager").turn_queue.add_command(command)
-		return true
-	return false
+		return cell_pos
+	return Vector2i(-1, -1)
 
 
 func open_cell(pos: Vector2i) -> Array[Vector2i]:
@@ -309,13 +305,11 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 	return opened_cells
 
 
-func mark_cell_global_position(global_pos: Vector2) -> void:
+func get_markable_cell_pos(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
-	if is_pos_playable(cell_pos) == false or _map_data[cell_pos.x][cell_pos.y].opened == true:
-		return
-
-	var command: MarkCellCommand = MarkCellCommand.new(self, cell_pos)
-	get_tree().get_first_node_in_group("GameManager").turn_queue.add_command(command)
+	if is_pos_playable(cell_pos) and 	_map_data[cell_pos.x][cell_pos.y].opened == false:
+		return cell_pos
+	return Vector2i(-1, -1)
 
 
 func mark_cell(pos: Vector2i) -> void:

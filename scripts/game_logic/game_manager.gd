@@ -56,14 +56,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			map_generator.populate_map(map, cell_pos)
 			change_game_state(GameState.BATTLE)
 			
-		if map.open_cell_at_global_position(global_pos):
-			#TODO: define some way to mark commands as turn-enders
-			var command = EndTurnCommand.new()
+		var cell_pos = map.get_openable_cell_pos(global_pos)
+		if cell_pos != Vector2i(-1, -1):
+			var command = OpenCellsCommand.new(map, cell_pos)
 			turn_queue.add_command(command)
+			var end_turn = EndTurnCommand.new()
+			turn_queue.add_command(end_turn)
 	elif event.is_action_pressed("RightMouseButton"):
 		if game_state == GameState.BATTLE:
 			var global_pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-			map.mark_cell_global_position(global_pos)
+			var cell_pos = map.get_markable_cell_pos(global_pos)
+			if cell_pos != Vector2i(-1, -1):
+				var command = MarkCellCommand.new(map, cell_pos)
+				turn_queue.add_command(command)
 
 
 func prepare_battle(level_info: LevelInfo, character: Character) -> void:
