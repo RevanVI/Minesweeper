@@ -60,12 +60,15 @@ func generate_level(index: int, gen_seed: int = -1) -> void:
 
 	# randomize modifiers
 	_modifiers.clear()
+
 	if modifiers_count >= random_modifiers.size():
 		_modifiers.append_array(random_modifiers)
 	else:
+		# copy modifiers list in order to avoid mutations
+		var modifiers_copy = random_modifiers.duplicate()
 		for i in range(0, modifiers_count):
-			var rand_index: int = _rng.randi_range(0, random_modifiers.size() - 1)
-			var modif: ModifierBase = random_modifiers[rand_index]
-			random_modifiers.remove_at(rand_index)
+			var rand_index: int = _rng.randi_range(0, modifiers_copy.size() - 1)
+			var modif: ModifierBase = modifiers_copy[rand_index]
+			modifiers_copy.remove_at(rand_index)
 			_modifiers.append(modif)
 	
