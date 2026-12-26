@@ -45,11 +45,15 @@ func spawn_enemies(start_pos: Vector2i) -> bool:
 	else:
 		possible_cells = map.get_empty_cells()
 
-	# exclude 3x3 zone on start position from any enemies spawn
-	var excluded_cells = map.get_neighbour_cells(start_pos)
-	excluded_cells.append(start_pos)
-	for excluded_tile in excluded_cells:
-		possible_cells.erase(excluded_tile)
+	if use_stored_enemy_position == false:
+		# TODO: think about that
+		# main point of exclusion of starter cells to avoid immediate game fail
+		# should it be possible in premade maps?
+		# exclude 3x3 zone on start position from any enemies spawn
+		var excluded_cells = map.get_neighbour_cells(start_pos)
+		excluded_cells.append(start_pos)
+		for excluded_tile in excluded_cells:
+			possible_cells.erase(excluded_tile)
 
 	var total_enemy_count: int = 0
 	for count in enemies_info.values():
