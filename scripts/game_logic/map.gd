@@ -78,13 +78,17 @@ func update_visual_map() -> void:
 			if tile_data.marked:
 				top_board.set_cell(pos, 0, mark_tile)
 
-			var hide_modifier: ModifierHiddenCells = null
-			if _modifier_list:
-				hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
-			if hide_modifier and tile_data.enemies_count in hide_modifier.hidden_values:
-				board.set_cell(pos, 0, hidden_tile)
-			else:
-				board.set_cell(pos, 0, empty_tiles[tile_data.enemies_count])
+			_set_number_tile(pos, tile_data.enemies_count)
+
+
+func _set_number_tile(pos: Vector2i, count: int) -> void:
+	var hide_modifier: ModifierHiddenCells = null
+	if _modifier_list:
+		hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
+	if hide_modifier and count in hide_modifier.hidden_values:
+		board.set_cell(pos, 0, hidden_tile)
+	else:
+		board.set_cell(pos, 0, empty_tiles[count])
 
 
 func reset_enemies() -> void:
@@ -97,7 +101,7 @@ func reset_enemies() -> void:
 			if  _map_data[x][y].type == CellType.ENEMY or \
 			_map_data[x][y].type == CellType.EMPTY:
 				_map_data[x][y].type = CellType.EMPTY
-				board.set_cell(Vector2i(x, y), 0, empty_tiles[0])			
+				_set_number_tile(Vector2i(x, y), 0)			
 	_enemies_on_map.clear()
 	_pending_enemies.clear()
 
@@ -377,13 +381,7 @@ func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
 			data.enemies_count += 1
 
 			#TODO: should it be here?
-			var hide_modifier: ModifierHiddenCells = null
-			if _modifier_list:
-				hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
-			if hide_modifier and data.enemies_count in hide_modifier.hidden_values:
-				board.set_cell(neighbour, 0, hidden_tile)
-			else:
-				board.set_cell(neighbour, 0, empty_tiles[data.enemies_count])
+			_set_number_tile(neighbour, data.enemies_count)
 
 
 func update_enemies() -> void:
