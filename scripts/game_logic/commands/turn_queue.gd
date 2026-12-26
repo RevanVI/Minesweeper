@@ -70,7 +70,7 @@ func undo(count: int) -> void:
 
 	count = min(count, current_turn)
 
-	while turn_commands.size() > 0 || count > 0:
+	while turn_commands.size() > 0 or count > 0:
 		print('TurnQueue: undo turn ' + str(current_turn))
 		for i in range(turn_commands.size() - 1, -1, -1):
 			print('TurnQueue: undo command ' + str(i))
@@ -95,6 +95,6 @@ func undo(count: int) -> void:
 
 
 func is_undo_possible() -> bool:
-	if turn_queue.size() > 0 || turn_commands.size() > 0:
+	if turn_queue.size() > 0 or turn_commands.size() > 0:
 		return true
 	return false

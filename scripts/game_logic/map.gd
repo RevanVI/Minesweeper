@@ -85,7 +85,7 @@ func update_visual_map() -> void:
 
 func reset_top_board() -> void:
 	top_board.clear()
-	assert(size.x != 0 && size.y != 0)
+	assert(size.x != 0 and size.y != 0)
 	for x in range(size.x):
 		for y in range(size.y):
 			if _map_data[x][y].playable:
@@ -96,7 +96,7 @@ func reset_top_board() -> void:
 
 func reset_board() -> void:
 	board.clear()
-	assert(size.x != 0 && size.y != 0)
+	assert(size.x != 0 and size.y != 0)
 	for x in range(size.x):
 		for y in range(size.y):
 			if _map_data[x][y].playable:
@@ -136,7 +136,7 @@ func get_closed_cells() -> Array[Vector2i]:
 	var closed_cells: Array[Vector2i] = []
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable && _map_data[x][y].opened == false:
+			if _map_data[x][y].playable and _map_data[x][y].opened == false:
 				closed_cells.append(Vector2i(x, y))
 	return closed_cells
 
@@ -145,7 +145,7 @@ func get_empty_cells() -> Array[Vector2i]:
 	var empty_cells: Array[Vector2i] = []
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable && _map_data[x][y].type == CellType.EMPTY:
+			if _map_data[x][y].playable and _map_data[x][y].type == CellType.EMPTY:
 				empty_cells.append(Vector2i(x, y))
 	return empty_cells
 
@@ -187,15 +187,15 @@ func get_neighbour_cells(pos: Vector2i, filter_cell: Array[Vector2i] = []) -> Ar
 	for dir in _directions:
 		var new_pos = pos + dir
 
-		if new_pos.x < 0 || new_pos.x >= size.x || \
-		new_pos.y < 0 || new_pos.y >= size.y:
+		if new_pos.x < 0 or new_pos.x >= size.x or \
+		new_pos.y < 0 or new_pos.y >= size.y:
 			continue
 
 		if _map_data[new_pos.x][new_pos.y].playable == false:
 			continue
 
 		var cell_type = top_board.get_cell_atlas_coords(new_pos)
-		if filter_cell.is_empty() == true || cell_type in filter_cell:
+		if filter_cell.is_empty() == true or cell_type in filter_cell:
 			neighbours.append(new_pos)
 
 	return neighbours
@@ -206,8 +206,8 @@ func get_empty_neighbour_cells(pos: Vector2i) -> Array[Vector2i]:
 	for dir in _directions:
 		var new_pos = pos + dir
 
-		if new_pos.x < 0 || new_pos.x >= size.x || \
-		new_pos.y < 0 || new_pos.y >= size.y:
+		if new_pos.x < 0 or new_pos.x >= size.x or \
+		new_pos.y < 0 or new_pos.y >= size.y:
 			continue
 
 		if _map_data[new_pos.x][new_pos.y].playable == false:
@@ -220,8 +220,8 @@ func get_empty_neighbour_cells(pos: Vector2i) -> Array[Vector2i]:
 
 
 func is_pos_playable(pos: Vector2i) -> bool:
-	if pos.x < 0 || pos.x >= size.x || \
-	pos.y < 0 || pos.y >= size.y:
+	if pos.x < 0 or pos.x >= size.x or \
+	pos.y < 0 or pos.y >= size.y:
 		return false
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	return cell_data.playable
@@ -400,7 +400,7 @@ func _build_directions() -> void:
 	_directions.clear()
 	for x in range(-1, 2):
 		for y in range(-1, 2):
-			if x != 0 || y != 0:
+			if x != 0 or y != 0:
 				_directions.append(Vector2i(x, y))
 
 

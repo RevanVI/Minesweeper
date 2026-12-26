@@ -63,10 +63,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			var end_turn = EndTurnCommand.new()
 			turn_queue.add_command(end_turn)
 	elif event.is_action_pressed("RightMouseButton"):
-		if game_state == GameState.BATTLE:
-			var global_pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-			var cell_pos = map.get_markable_cell_pos(global_pos)
-			if cell_pos != Vector2i(-1, -1):
+		if game_state != GameState.BATTLE:
+			return
+
+		var global_pos: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		var cell_pos = map.get_markable_cell_pos(global_pos)
+		if cell_pos != Vector2i(-1, -1) and \
+			(map.is_cell_marked(cell_pos) or 
+			mark_count > 0):
 				var command = MarkCellCommand.new(map, cell_pos)
 				turn_queue.add_command(command)
 
@@ -134,7 +138,7 @@ func exit_state(state_exited: GameState) -> void:
 		await get_tree().create_timer(0.2).timeout
 		battle_timer.paused = false
 		unpaused.emit()
-	if state_exited == GameState.GAME_OVER || state_exited == GameState.GAME_WIN:
+	if state_exited == GameState.GAME_OVER or state_exited == GameState.GAME_WIN:
 		battle_timer.paused = false
 
 
@@ -179,9 +183,10 @@ func pause() -> void:
 
 func undo() -> void:
 	var undo_count = _character.get_undo_count()
-	if (game_state == GameState.BATTLE \
-		|| game_state == GameState.GAME_OVER ) \
-	&& undo_count > 0 && turn_queue.is_undo_possible():
+	if (game_state == GameState.BATTLE or \
+	game_state == GameState.GAME_OVER ) and \
+	undo_count > 0 and \
+	turn_queue.is_undo_possible():
 		undo_count -= 1
 		undo_count_changed.emit(undo_count)
 		_character.set_undo_count(undo_count)
@@ -225,11 +230,11 @@ func _on_character_died() -> void:
 
 
 func _is_input_available() -> bool:
-	if game_state == GameState.GAME_OVER \
-	|| game_state == GameState.GAME_WIN \
-	|| game_state == GameState.PAUSE \
-	|| game_state == GameState.INIT \
-	|| turn_queue.is_turn_processing:
+	if game_state == GameState.GAME_OVER or\
+	game_state == GameState.GAME_WIN or\
+	game_state == GameState.PAUSE or\
+	game_state == GameState.INIT or\
+	turn_queue.is_turn_processing:
 		return false
 	
 	return true
