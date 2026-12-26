@@ -161,15 +161,8 @@ func revert_game_over() -> void:
 
 
 func check_board_cleared() -> void:
-	var closed_cells: Array[Vector2i] = map.get_closed_cells()
-	if closed_cells.size() > enemies_count:
-		return
-
-	var enemies_cells = map.get_enemis_cells()
-	for i in closed_cells:
-		if i not in enemies_cells:
-			return
-	change_game_state(GameState.GAME_WIN)
+	if map.is_board_cleared():
+		change_game_state(GameState.GAME_WIN)
 
 
 func pause() -> void:

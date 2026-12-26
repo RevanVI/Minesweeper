@@ -25,6 +25,10 @@ var _enemies: Dictionary[PackedScene, int] = { }
 var _enemies_on_map: Dictionary[Vector2i, Enemy] = { }
 var _map_data: Array[Array]
 var _modifier_list: ModifiersList
+# Running count of opened safe cells and the total number of safe cells.
+# Used for an O(1) win check instead of scanning the whole board.
+var _opened_safe_cells: int = 0
+var _safe_cells: int = 0
 
 @onready var board: TileMapLayer = $Board
 @onready var top_board: TileMapLayer = $Cells
@@ -47,6 +51,8 @@ func reset_map() -> void:
 	board.clear()
 	_enemies = { }
 	_enemies_on_map = { }
+	_opened_safe_cells = 0
+	_safe_cells = 0
 	top_board.modulate.a = 1
 	board.modulate.a = 1
 
@@ -149,6 +155,19 @@ func get_enemis_cells() -> Array[Vector2i]:
 	return enemies_cells
 
 
+func is_board_cleared() -> bool:
+	return _safe_cells > 0 and _opened_safe_cells == _safe_cells
+
+
+func compute_safe_cells_count() -> void:
+	_safe_cells = 0
+	for x in range(size.x):
+		for y in range(size.y):
+			var cell_data: MapTileData = _map_data[x][y]
+			if cell_data.playable and cell_data.type != CellType.ENEMY:
+				_safe_cells += 1
+
+
 func get_cell_pos_from_global(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
 	if is_pos_playable(cell_pos):
@@ -248,6 +267,7 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 		if cell_data.type == CellType.ENEMY:
 			cell_opened.emit(cell_data.type, _enemies_on_map[pos])
 		else:
+			_opened_safe_cells += 1
 			if cell_data.enemies_count == 0:
 				var res = reveal_empty_neighbours(pos)
 				opened_cells.append_array(res)
@@ -260,9 +280,12 @@ func close_cell(pos: Vector2i) -> void:
 
 	#TODO: check valid position?
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
-	cell_data.opened = false
-	top_board.set_cell(pos, 0, closed_tile)
-	cell_closed.emit(pos)
+	if cell_data.opened:
+		if cell_data.type != CellType.ENEMY:
+			_opened_safe_cells -= 1
+		cell_data.opened = false
+		top_board.set_cell(pos, 0, closed_tile)
+		cell_closed.emit(pos)
 
 
 func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
@@ -273,9 +296,12 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 	while stack.is_empty() == false:
 		var cur_cell = stack.pop_back()
 		var cell_data: MapTileData = _map_data[cur_cell.x][cur_cell.y]
+		if cell_data.opened:
+			continue
 		cell_data.opened = true
 		top_board.erase_cell(cur_cell)
 		opened_cells.append(cur_cell)
+		_opened_safe_cells += 1
 		if cell_data.enemies_count == 0:
 			var neighbour_cells = get_neighbour_cells(cur_cell, [closed_tile])
 			stack.append_array(neighbour_cells)
