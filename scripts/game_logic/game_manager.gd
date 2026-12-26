@@ -86,6 +86,9 @@ func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	if _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.UNDO_BLOCKED):
 		undo_status_changed.emit(false)
 
+	var cursor_lights = find_children("*", "CursorLight", true, false)
+	for light in cursor_lights:
+		light.queue_free()
 	var modifier_dark_scene: ModifierDarkScene = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.DARK_SCENE)
 	if modifier_dark_scene != null:
 		var cursor_scene: CursorLight = modifier_dark_scene.cursor_scene.instantiate()
