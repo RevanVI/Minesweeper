@@ -300,11 +300,15 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 		var cell_data: MapTileData = _map_data[cur_cell.x][cur_cell.y]
 		if cell_data.opened:
 			continue
+		assert(cell_data.type != CellType.ENEMY, "Map: tried to reveal enemy tile as empty neighbour")
+		if (cell_data.type == CellType.ENEMY):
+			continue
+
 		cell_data.opened = true
 		top_board.erase_cell(cur_cell)
 		opened_cells.append(cur_cell)
 		_opened_safe_cells += 1
-		if cell_data.enemies_count == 0 and cell_data.type != CellType.ENEMY:
+		if cell_data.enemies_count == 0:
 			var neighbour_cells = get_neighbour_cells(cur_cell, true)
 			stack.append_array(neighbour_cells)
 
