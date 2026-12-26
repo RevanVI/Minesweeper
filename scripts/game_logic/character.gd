@@ -18,13 +18,15 @@ func _init(max_hp: int = 5, max_undo_count: int = 3):
 	_undo_count = _max_undo_count
 
 
-func take_damage(damage: int) -> void:
+func take_damage(damage: int) -> bool:
 	_hp -= damage
 	hp_changed.emit(_hp, _max_hp)
 	damaged.emit()
 	print("Character: damage taken " + str(damage))
 	if _hp <= 0:
 		died.emit()
+		return true
+	return false
 
 
 func restore_hp(amount: int) -> void:

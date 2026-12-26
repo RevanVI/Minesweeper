@@ -65,7 +65,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		
 		cell_pos = map.get_openable_cell_pos(global_pos)
 		if cell_pos != Vector2i(-1, -1):
-			var command = OpenCellsCommand.new(map, cell_pos, _character)
+			var command = OpenCellsCommand.new(map, cell_pos, _character, self)
 			turn_queue.add_command(command)
 			var end_turn = EndTurnCommand.new()
 			turn_queue.add_command(end_turn)
@@ -84,8 +84,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	_character = character
-	if _character.is_connected("died", _on_character_died) == false:
-		_character.died.connect(_on_character_died)
 
 	#TODO collect modifiers from all sources
 	_modifier_list = ModifiersList.new()
@@ -159,9 +157,6 @@ func enter_state(new_state: GameState) -> void:
 		paused.emit()
 	if new_state == GameState.GAME_OVER: 
 		battle_timer.paused = true
-		var command = GameOverCommand.new()
-		command.undo_callback = Callable(self, "revert_game_over")
-		turn_queue.add_command(command)
 		print("GameManager: Level lost")
 		if get_undo_status() == false:
 			map.hide_top_board(0.2)
@@ -171,6 +166,10 @@ func enter_state(new_state: GameState) -> void:
 		print("GameManager: Level completed")
 		map.hide_top_board(0.2)
 		level_completed.emit()
+
+
+func enter_game_over() -> void:
+	change_game_state(GameState.GAME_OVER)
 
 
 func revert_game_over() -> void:
@@ -234,10 +233,6 @@ func _on_cell_opened(cell_type: Map.CellType, opened_obj: Node = null) -> void:
 
 func _on_turn_end(turn: int) -> void:
 	turn_changed.emit(turn)
-
-
-func _on_character_died() -> void:
-	change_game_state(GameState.GAME_OVER)
 
 
 func _is_input_available() -> bool:

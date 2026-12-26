@@ -3,9 +3,11 @@ extends Command
 
 
 var undo_callback: Callable
+var game_over_callback: Callable
 
 func execute() -> Array[Command]:
-	print("Game lost")
+	print("GameOverCommand: execute")
+	game_over_callback.call()
 	return []
 
 
