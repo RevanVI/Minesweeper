@@ -61,6 +61,7 @@ func populate_map(map_ref: Map, start_pos: Vector2i) -> bool:
 	while iter < max_generation_attempts and success == false:
 		success = spawn_enemies(start_pos)
 
+	assert(success, "ERROR: " + str(max_generation_attempts) + " to populate map failed")
 	if success:
 		map.compute_safe_cells_count()
 

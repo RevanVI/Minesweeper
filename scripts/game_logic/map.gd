@@ -150,7 +150,7 @@ func get_empty_cells() -> Array[Vector2i]:
 	return empty_cells
 
 
-func get_enemis_cells() -> Array[Vector2i]:
+func get_enemies_cells() -> Array[Vector2i]:
 	var enemies_cells = _enemies_on_map.keys()
 	return enemies_cells
 
@@ -302,7 +302,7 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 		top_board.erase_cell(cur_cell)
 		opened_cells.append(cur_cell)
 		_opened_safe_cells += 1
-		if cell_data.enemies_count == 0:
+		if cell_data.enemies_count == 0 and cell_data.type != CellType.ENEMY:
 			var neighbour_cells = get_neighbour_cells(cur_cell, [closed_tile])
 			stack.append_array(neighbour_cells)
 
