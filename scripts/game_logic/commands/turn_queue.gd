@@ -21,16 +21,16 @@ func _init() -> void:
 
 
 func add_command(command: Command) -> void:
+	print("TurnQueue: add command started")
 	if is_turn_processing:
 		_pending_commands.append(command)
 		return
 
-	print("Add command started")
 	is_turn_processing = true
 	_run(command)
 	_drain_pending()
 	is_turn_processing = false
-	print("Add command ended")
+	print("TurnQueue: Add command ended")
 
 
 func _run(command: Command) -> void:
@@ -38,7 +38,7 @@ func _run(command: Command) -> void:
 	turn_commands.append(command)
 
 	if command is EndTurnCommand:
-		print("EndTurn. Commands at turn: " + str(turn_commands.size()))
+		print("TurnQueue: end turn. Commands at turn: " + str(turn_commands.size()))
 		var turn_data = TurnData.new(current_turn, turn_commands)
 		turn_commands = []
 		turn_queue.append(turn_data)
@@ -63,6 +63,7 @@ func reset() -> void:
 
 
 func undo(count: int) -> void:
+	print('TurnQueue: undo. Turns to undo: ' + str(count))
 	is_turn_processing = true
 	var turn_pause = 0.2
 	undo_started.emit()
@@ -70,8 +71,9 @@ func undo(count: int) -> void:
 	count = min(count, current_turn)
 
 	while turn_commands.size() > 0 || count > 0:
-		print('Turn commands undo')
+		print('TurnQueue: undo turn ' + str(current_turn))
 		for i in range(turn_commands.size() - 1, -1, -1):
+			print('TurnQueue: undo command ' + str(i))
 			turn_commands[i].undo()
 			await get_tree().create_timer(turn_pause).timeout
 		turn_commands.clear()
