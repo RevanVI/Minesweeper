@@ -180,8 +180,7 @@ func get_cell_type(pos: Vector2i) -> CellType:
 	return CellType.ERROR
 
 
-func get_neighbour_cells(pos: Vector2i, filter_cell: Array[Vector2i] = []) -> Array[Vector2i]:
-	#TODO: refactor to remove reading tile texture for filter
+func get_neighbour_cells(pos: Vector2i, closed_unmarked_only: bool = false) -> Array[Vector2i]:
 	var neighbours: Array[Vector2i] = []
 	for dir in _directions:
 		var new_pos = pos + dir
@@ -190,12 +189,14 @@ func get_neighbour_cells(pos: Vector2i, filter_cell: Array[Vector2i] = []) -> Ar
 		new_pos.y < 0 or new_pos.y >= size.y:
 			continue
 
-		if _map_data[new_pos.x][new_pos.y].playable == false:
+		var cell_data: MapTileData = _map_data[new_pos.x][new_pos.y]
+		if cell_data.playable == false:
 			continue
 
-		var cell_type = top_board.get_cell_atlas_coords(new_pos)
-		if filter_cell.is_empty() == true or cell_type in filter_cell:
-			neighbours.append(new_pos)
+		if closed_unmarked_only and not (cell_data.opened == false and cell_data.marked == false):
+			continue
+
+		neighbours.append(new_pos)
 
 	return neighbours
 
@@ -288,7 +289,7 @@ func close_cell(pos: Vector2i) -> void:
 func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 	var opened_cells: Array[Vector2i] = []
 	var stack: Array[Vector2i] = []
-	stack.append_array(get_neighbour_cells(pos, [closed_tile]))
+	stack.append_array(get_neighbour_cells(pos, true))
 
 	while stack.is_empty() == false:
 		var cur_cell = stack.pop_back()
@@ -300,7 +301,7 @@ func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 		opened_cells.append(cur_cell)
 		_opened_safe_cells += 1
 		if cell_data.enemies_count == 0 and cell_data.type != CellType.ENEMY:
-			var neighbour_cells = get_neighbour_cells(cur_cell, [closed_tile])
+			var neighbour_cells = get_neighbour_cells(cur_cell, true)
 			stack.append_array(neighbour_cells)
 
 	return opened_cells
