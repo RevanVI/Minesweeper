@@ -29,10 +29,13 @@ func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	var mouse_world_pos: Vector2 = get_global_mouse_position()
-	position = mouse_world_pos
+	global_position = mouse_world_pos
 
 
 func _update_light_size() -> void:
+	if anim_player == null:
+		print("CursorLight: tried update light size without animation player")
+		return
 	anim_player.play(str(LightSize.keys()[light_size]))
 
 
