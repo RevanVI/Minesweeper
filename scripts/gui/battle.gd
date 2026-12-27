@@ -30,7 +30,8 @@ func _ready() -> void:
 	game_manager.mark_count_changed.connect(update_mark)
 	game_manager.turn_changed.connect(update_turn)
 	game_manager.undo_count_changed.connect(update_undo_count)
-	game_manager.undo_status_changed.connect(update_undo_status)
+	game_manager.undo_availability_changed.connect(update_undo_status)
+	game_manager.undo_processed_changed.connect(_on_undo_process_changed)
 	game_manager.level_changed.connect(update_level)
 	game_manager.level_completed.connect(_on_level_end)
 	game_manager.level_lost.connect(_on_level_end)
@@ -91,10 +92,12 @@ func _on_pause_button_pressed() -> void:
 
 func _on_game_manager_paused() -> void:
 	undo_button.disabled = true
+	restart_button.disabled = true
 
 
 func _on_game_manager_unpaused() -> void:
 	undo_button.disabled = !game_manager.get_undo_status()
+	restart_button.disabled = false
 
 
 func _on_level_end() -> void:
@@ -112,3 +115,9 @@ func _on_game_state_changed(game_state: GameManager.GameState) -> void:
 
 func _on_main_menu_button_pressed() -> void:
 	game_mode_manager.exit_to_menu()
+
+
+func _on_undo_process_changed(active: bool) -> void:
+	pause_button.disabled = active
+	undo_button.disabled = active or !game_manager.get_undo_status()
+	restart_button.disabled = active

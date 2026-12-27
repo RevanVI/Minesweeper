@@ -30,7 +30,7 @@ func generate_empty_map(map_ref: Map, enemies_data: Dictionary[PackedScene, int]
 	_modifier_list = modifiers
 
 	map = map_ref
-	map.reset_map()
+	map.reset_map_data()
 	var map_size: Vector2i = Vector2i(0, 0)
 	map_size.x = _rng.randi_range(map_size_x[0], map_size_x[1])
 	map_size.y = _rng.randi_range(map_size_y[0], map_size_y[1])
@@ -59,7 +59,16 @@ func populate_map(map_ref: Map, start_pos: Vector2i) -> bool:
 	var max_generation_attempts: int = 5
 	var iter: int = 0
 	while iter < max_generation_attempts and success == false:
+		if iter > 0:
+			map.reset_enemies()
 		success = spawn_enemies(start_pos)
+		iter += 1
+
+	assert(success, "ERROR: " + str(max_generation_attempts) + " to populate map failed")
+	if success:
+		# all enemies are placed as data first, then spawned as scenes in one batch
+		map.update_enemies()
+		map.compute_safe_cells_count()
 
 	return success
 

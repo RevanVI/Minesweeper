@@ -21,10 +21,15 @@ const ENEMY_COLLECTION_ID = 1
 
 var size: Vector2i = Vector2i(0, 0)
 var _directions: Array[Vector2i] = []
-var _enemies: Dictionary[PackedScene, int] = { }
+var _enemies_collection: Dictionary[PackedScene, int] = { }
 var _enemies_on_map: Dictionary[Vector2i, Enemy] = { }
+var _enemies_to_update: Dictionary[Vector2i, PackedScene] = { }
 var _map_data: Array[Array]
 var _modifier_list: ModifiersList
+# Running count of opened safe cells and the total number of safe cells.
+# Used for an O(1) win check instead of scanning the whole board.
+var _opened_safe_cells: int = 0
+var _safe_cells: int = 0
 
 @onready var board: TileMapLayer = $Board
 @onready var top_board: TileMapLayer = $Cells
@@ -42,13 +47,18 @@ func set_modifiers(modifiers: ModifiersList) -> void:
 	_modifier_list = modifiers
 
 
-func reset_map() -> void:
+func reset_map_data() -> void:
+	# Clears all map data (enemy count, object placement, current state in game)
 	top_board.clear()
 	board.clear()
-	_enemies = { }
+	_enemies_collection = { }
 	_enemies_on_map = { }
+	_enemies_to_update = { }
+	_opened_safe_cells = 0
+	_safe_cells = 0
 	top_board.modulate.a = 1
 	board.modulate.a = 1
+	_map_data = []
 
 
 func update_visual_map() -> void:
@@ -68,36 +78,35 @@ func update_visual_map() -> void:
 			if tile_data.marked:
 				top_board.set_cell(pos, 0, mark_tile)
 
-			var hide_modifier: ModifierHiddenCells = null
-			if _modifier_list:
-				hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
-			if hide_modifier and tile_data.enemies_count in hide_modifier.hidden_values:
-				board.set_cell(pos, 0, hidden_tile)
-			else:
-				board.set_cell(pos, 0, empty_tiles[tile_data.enemies_count])
+			_set_number_tile(pos, tile_data.enemies_count)
 
 
-func reset_top_board() -> void:
-	top_board.clear()
-	assert(size.x != 0 && size.y != 0)
+func _set_number_tile(pos: Vector2i, count: int) -> void:
+	var hide_modifier: ModifierHiddenCells = null
+	if _modifier_list:
+		hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
+	if hide_modifier and count in hide_modifier.hidden_values:
+		board.set_cell(pos, 0, hidden_tile)
+	else:
+		board.set_cell(pos, 0, empty_tiles[count])
+
+
+func reset_enemies() -> void:
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable:
-				_map_data[x][y].opened = false
-				_map_data[x][y].marked = false
-				top_board.set_cell(Vector2i(x, y), 0, closed_tile)
-
-
-func reset_board() -> void:
-	board.clear()
-	assert(size.x != 0 && size.y != 0)
-	for x in range(size.x):
-		for y in range(size.y):
-			if _map_data[x][y].playable:
-				_map_data[x][y].enemies_count = 0
+			if _map_data[x][y].playable == false:
+				continue
+			
+			_map_data[x][y].enemies_count = 0			
+			if  _map_data[x][y].type == CellType.ENEMY or \
+			_map_data[x][y].type == CellType.EMPTY:
 				_map_data[x][y].type = CellType.EMPTY
-				board.set_cell(Vector2i(x, y), 0, empty_tiles[0])
+				_set_number_tile(Vector2i(x, y), 0)			
 	_enemies_on_map.clear()
+	_enemies_to_update.clear()
+
+	# for now this function is not supposed to be run after game start
+	assert(_opened_safe_cells == 0)
 
 
 func get_limits_global() -> Rect2:
@@ -113,12 +122,12 @@ func get_limits_global() -> Rect2:
 
 
 func get_playable_cells_count() -> int:
-	var playable_cells: Array[Vector2i] = []
+	var playable_cells: int = 0
 	for x in range(size.x):
 		for y in range(size.y):
 			if _map_data[x][y].playable:
-				playable_cells.append(Vector2i(x, y))
-	return playable_cells.size()
+				playable_cells += 1
+	return playable_cells
 
 
 func get_closed_cells_count() -> int:
@@ -130,7 +139,7 @@ func get_closed_cells() -> Array[Vector2i]:
 	var closed_cells: Array[Vector2i] = []
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable && _map_data[x][y].opened == false:
+			if _map_data[x][y].playable and _map_data[x][y].opened == false:
 				closed_cells.append(Vector2i(x, y))
 	return closed_cells
 
@@ -139,14 +148,31 @@ func get_empty_cells() -> Array[Vector2i]:
 	var empty_cells: Array[Vector2i] = []
 	for x in range(size.x):
 		for y in range(size.y):
-			if _map_data[x][y].playable && _map_data[x][y].type == CellType.EMPTY:
+			if _map_data[x][y].playable and _map_data[x][y].type == CellType.EMPTY:
 				empty_cells.append(Vector2i(x, y))
 	return empty_cells
 
 
-func get_enemis_cells() -> Array[Vector2i]:
+func get_enemies_cells() -> Array[Vector2i]:
 	var enemies_cells = _enemies_on_map.keys()
 	return enemies_cells
+
+
+func get_enemy_at(pos: Vector2i) -> Enemy:
+	return _enemies_on_map.get(pos)
+
+
+func is_board_cleared() -> bool:
+	return _safe_cells > 0 and _opened_safe_cells == _safe_cells
+
+
+func compute_safe_cells_count() -> void:
+	_safe_cells = 0
+	for x in range(size.x):
+		for y in range(size.y):
+			var cell_data: MapTileData = _map_data[x][y]
+			if cell_data.playable and cell_data.type != CellType.ENEMY:
+				_safe_cells += 1
 
 
 func get_cell_pos_from_global(global_pos: Vector2) -> Vector2i:
@@ -162,22 +188,23 @@ func get_cell_type(pos: Vector2i) -> CellType:
 	return CellType.ERROR
 
 
-func get_neighbour_cells(pos: Vector2i, filter_cell: Array[Vector2i] = []) -> Array[Vector2i]:
-	#TODO: refactor to remove reading tile texture for filter
+func get_neighbour_cells(pos: Vector2i, closed_unmarked_only: bool = false) -> Array[Vector2i]:
 	var neighbours: Array[Vector2i] = []
 	for dir in _directions:
 		var new_pos = pos + dir
 
-		if new_pos.x < 0 || new_pos.x >= size.x || \
-		new_pos.y < 0 || new_pos.y >= size.y:
+		if new_pos.x < 0 or new_pos.x >= size.x or \
+		new_pos.y < 0 or new_pos.y >= size.y:
 			continue
 
-		if _map_data[new_pos.x][new_pos.y].playable == false:
+		var cell_data: MapTileData = _map_data[new_pos.x][new_pos.y]
+		if cell_data.playable == false:
 			continue
 
-		var cell_type = top_board.get_cell_atlas_coords(new_pos)
-		if filter_cell.is_empty() == true || cell_type in filter_cell:
-			neighbours.append(new_pos)
+		if closed_unmarked_only and not (cell_data.opened == false and cell_data.marked == false):
+			continue
+
+		neighbours.append(new_pos)
 
 	return neighbours
 
@@ -187,8 +214,8 @@ func get_empty_neighbour_cells(pos: Vector2i) -> Array[Vector2i]:
 	for dir in _directions:
 		var new_pos = pos + dir
 
-		if new_pos.x < 0 || new_pos.x >= size.x || \
-		new_pos.y < 0 || new_pos.y >= size.y:
+		if new_pos.x < 0 or new_pos.x >= size.x or \
+		new_pos.y < 0 or new_pos.y >= size.y:
 			continue
 
 		if _map_data[new_pos.x][new_pos.y].playable == false:
@@ -201,8 +228,8 @@ func get_empty_neighbour_cells(pos: Vector2i) -> Array[Vector2i]:
 
 
 func is_pos_playable(pos: Vector2i) -> bool:
-	if pos.x < 0 || pos.x >= size.x || \
-	pos.y < 0 || pos.y >= size.y:
+	if pos.x < 0 or pos.x >= size.x or \
+	pos.y < 0 or pos.y >= size.y:
 		return false
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	return cell_data.playable
@@ -222,21 +249,20 @@ func is_cell_marked(pos: Vector2i) -> bool:
 	return cell_data.marked
 
 
-func open_cell_at_global_position(global_pos: Vector2) -> bool:
+func get_openable_cell_pos(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
-	if is_pos_playable(cell_pos) == false:
-		return false
-	if _map_data[cell_pos.x][cell_pos.y].opened == false and \
+	if is_pos_playable(cell_pos) and \
+	_map_data[cell_pos.x][cell_pos.y].opened == false and \
 	_map_data[cell_pos.x][cell_pos.y].marked == false:
-		var command = OpenCellsCommand.new(self, cell_pos)
-		#TODO: some other way to send commands
-		get_tree().get_first_node_in_group("GameManager").turn_queue.add_command(command)
-		return true
-	return false
+		return cell_pos
+	return Vector2i(-1, -1)
 
 
 func open_cell(pos: Vector2i) -> Array[Vector2i]:
 	print("Map: open cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to open incorrect cell")
+		return []
 
 	var opened_cells: Array[Vector2i] = []
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
@@ -246,53 +272,71 @@ func open_cell(pos: Vector2i) -> Array[Vector2i]:
 		opened_cells.append(pos)
 		#print("Map: top_board opened: " + str(opened_cells))
 		if cell_data.type == CellType.ENEMY:
-			cell_opened.emit(cell_data.type, _enemies_on_map[pos])
+			var enemy: Enemy = _enemies_on_map.get(pos)
+			assert(enemy != null, "Map: enemy cell opened without spawned enemy at " + str(pos))
+			cell_opened.emit(cell_data.type, enemy)
 		else:
+			_opened_safe_cells += 1
 			if cell_data.enemies_count == 0:
 				var res = reveal_empty_neighbours(pos)
 				opened_cells.append_array(res)
-			cell_opened.emit(cell_data.type)
+			cell_opened.emit(cell_data.type, null)
 	return opened_cells
 
 
 func close_cell(pos: Vector2i) -> void:
 	print("Map: close cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to close incorrect cell")
+		return
 
-	#TODO: check valid position?
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
-	cell_data.opened = false
-	top_board.set_cell(pos, 0, closed_tile)
-	cell_closed.emit(pos)
+	if cell_data.opened:
+		if cell_data.type != CellType.ENEMY:
+			_opened_safe_cells -= 1
+		cell_data.opened = false
+		top_board.set_cell(pos, 0, closed_tile)
+		cell_closed.emit(pos)
 
 
 func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
 	var opened_cells: Array[Vector2i] = []
 	var stack: Array[Vector2i] = []
-	stack.append_array(get_neighbour_cells(pos, [closed_tile]))
+	stack.append_array(get_neighbour_cells(pos, true))
 
 	while stack.is_empty() == false:
 		var cur_cell = stack.pop_back()
 		var cell_data: MapTileData = _map_data[cur_cell.x][cur_cell.y]
+		if cell_data.opened:
+			continue
+		assert(cell_data.type != CellType.ENEMY, "Map: tried to reveal enemy tile as empty neighbour")
+		if (cell_data.type == CellType.ENEMY):
+			continue
+
 		cell_data.opened = true
 		top_board.erase_cell(cur_cell)
 		opened_cells.append(cur_cell)
+		_opened_safe_cells += 1
 		if cell_data.enemies_count == 0:
-			var neighbour_cells = get_neighbour_cells(cur_cell, [closed_tile])
+			var neighbour_cells = get_neighbour_cells(cur_cell, true)
 			stack.append_array(neighbour_cells)
 
 	return opened_cells
 
 
-func mark_cell_global_position(global_pos: Vector2) -> void:
+func get_markable_cell_pos(global_pos: Vector2) -> Vector2i:
 	var cell_pos = top_board.local_to_map(top_board.to_local(global_pos))
-	if is_pos_playable(cell_pos) == false or _map_data[cell_pos.x][cell_pos.y].opened == true:
-		return
-
-	var command: MarkCellCommand = MarkCellCommand.new(self, cell_pos)
-	get_tree().get_first_node_in_group("GameManager").turn_queue.add_command(command)
+	if is_pos_playable(cell_pos) and _map_data[cell_pos.x][cell_pos.y].opened == false:
+		return cell_pos
+	return Vector2i(-1, -1)
 
 
 func mark_cell(pos: Vector2i) -> void:
+	print("Map: mark cell: " + str(pos))
+	if is_pos_playable(pos) == false:
+		print("Map: tried to mark incorrect cell")
+		return
+
 	var cell_data: MapTileData = _map_data[pos.x][pos.y]
 	if cell_data.opened == true:
 		return
@@ -335,30 +379,18 @@ func start_show() -> void:
 
 
 func create_enemy_collection(enemies: Array[PackedScene]) -> void:
-	_enemies.clear()
+	_enemies_collection.clear()
 	var enemy_scene_collection = board.tile_set.get_source(ENEMY_COLLECTION_ID) \
 	as TileSetScenesCollectionSource
 	for enemy_scene in enemies:
 		var new_id = enemy_scene_collection.create_scene_tile(enemy_scene)
-		_enemies[enemy_scene] = new_id
+		_enemies_collection[enemy_scene] = new_id
 
 
 func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
-	var enemy_collection_id = _enemies[enemy_scene]
+	# Data only: scene tiles are spawned later in one batch by update_enemies().
+	_enemies_to_update[pos] = enemy_scene
 	_map_data[pos.x][pos.y].type = CellType.ENEMY
-
-	#TODO: should it be here?
-	board.set_cell(pos, ENEMY_COLLECTION_ID, Vector2i(0, 0), enemy_collection_id)
-
-	# tilemap updates at the end of the frame
-	# this means that _ready() on spawned scene will be called only then
-	# we need to store ref to spawned scene so force tilemap update with update_internals()
-	#TODO: can be heavy on perf. check on big map, make it better and frame independent?
-	board.update_internals()
-
-	var last_ind = board.get_child_count()
-	var child_scene = board.get_children()[last_ind - 1] as Enemy
-	_enemies_on_map[pos] = child_scene
 
 	var neighbours: Array[Vector2i] = get_neighbour_cells(pos)
 	for neighbour in neighbours:
@@ -367,20 +399,38 @@ func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
 			data.enemies_count += 1
 
 			#TODO: should it be here?
-			var hide_modifier: ModifierHiddenCells = null
-			if _modifier_list:
-				hide_modifier = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.HIDE_CELLS)
-			if hide_modifier and data.enemies_count in hide_modifier.hidden_values:
-				board.set_cell(neighbour, 0, hidden_tile)
-			else:
-				board.set_cell(neighbour, 0, empty_tiles[data.enemies_count])
+			_set_number_tile(neighbour, data.enemies_count)
+
+
+func update_enemies() -> void:
+	for pos in _enemies_to_update:
+		var enemy_scene: PackedScene = _enemies_to_update[pos]
+		var enemy_collection_id: int = _enemies_collection[enemy_scene]
+		board.set_cell(pos, ENEMY_COLLECTION_ID, Vector2i(0, 0), enemy_collection_id)
+
+	# tilemap updates at the end of the frame
+	# this means that _ready() on spawned scene will be called only then
+	# we need to store refs to spawned scenes so force tilemap update with update_internals()
+	board.update_internals()
+
+	for pos in _enemies_to_update:
+		var tile_pos: Vector2 = board.map_to_local(pos)
+		var enemy: Enemy = null
+		for candidate in board.get_children():
+			if candidate is Enemy and candidate.position.distance_to(tile_pos) < 0.5:
+				enemy = candidate
+				break
+		assert(enemy != null, "Map: no spawned enemy found for cell " + str(pos))
+		_enemies_on_map[pos] = enemy
+
+	_enemies_to_update.clear()
 
 
 func _build_directions() -> void:
 	_directions.clear()
 	for x in range(-1, 2):
 		for y in range(-1, 2):
-			if x != 0 || y != 0:
+			if x != 0 or y != 0:
 				_directions.append(Vector2i(x, y))
 
 

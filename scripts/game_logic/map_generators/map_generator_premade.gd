@@ -18,7 +18,7 @@ func generate_empty_map(map_ref: Map, enemies_data: Dictionary[PackedScene, int]
 	chosen_map = _rng.randi_range(0, premade_maps.size() - 1)
 
 	map = map_ref
-	map.reset_map()
+	map.reset_map_data()
 	map.size = premade_maps[chosen_map].map_size
 	enemies_info = enemies_data
 	_modifier_list = modifiers
@@ -37,7 +37,8 @@ func generate_empty_map(map_ref: Map, enemies_data: Dictionary[PackedScene, int]
 
 func spawn_enemies(start_pos: Vector2i) -> bool:
 	var possible_cells: Array[Vector2i] = []
-	if use_stored_enemy_position and premade_maps[chosen_map].enemies_position_stored:
+	var is_enemies_stored: bool = use_stored_enemy_position and premade_maps[chosen_map].enemies_position_stored
+	if is_enemies_stored:
 		for x in range(map.size.x):
 			for y in range(map.size.y):
 				if premade_maps[chosen_map].map_data[x][y] == MapResource.CellData.ENEMY:
@@ -45,11 +46,15 @@ func spawn_enemies(start_pos: Vector2i) -> bool:
 	else:
 		possible_cells = map.get_empty_cells()
 
-	# exclude 3x3 zone on start position from any enemies spawn
-	var excluded_cells = map.get_neighbour_cells(start_pos)
-	excluded_cells.append(start_pos)
-	for excluded_tile in excluded_cells:
-		possible_cells.erase(excluded_tile)
+	if is_enemies_stored == false:
+		# TODO: think about that
+		# main point of exclusion of starter cells to avoid immediate game fail
+		# should it be possible in premade maps?
+		# exclude 3x3 zone on start position from any enemies spawn
+		var excluded_cells = map.get_neighbour_cells(start_pos)
+		excluded_cells.append(start_pos)
+		for excluded_tile in excluded_cells:
+			possible_cells.erase(excluded_tile)
 
 	var total_enemy_count: int = 0
 	for count in enemies_info.values():
@@ -65,7 +70,7 @@ func spawn_enemies(start_pos: Vector2i) -> bool:
 			var random_pos = possible_cells[ind]
 			possible_cells.erase(random_pos)
 
-			if not use_stored_enemy_position and not premade_maps[chosen_map].enemies_position_stored:
+			if is_enemies_stored == false:
 				if validate_enemy_placement(random_pos) == false:
 					continue
 
