@@ -22,6 +22,7 @@
 [ext_resource type="Script" uid="uid://bdeo4vni1gdc" path="res://scripts/gui/end_game.gd" id="12_kfc2u"]
 [ext_resource type="Script" uid="uid://b2456eic7704s" path="res://scripts/game_logic/top_layer.gd" id="13_j0ndl"]
 [ext_resource type="Script" uid="uid://t1t7di223ex7" path="res://scripts/game_logic/cursor_map.gd" id="15_nlk32"]
+[ext_resource type="Script" uid="uid://c5r1ifbl42wfx" path="res://scripts/game_logic/environment_vfx.gd" id="16_vfx01"]
 
 [sub_resource type="Resource" id="Resource_flrxs"]
 script = ExtResource("3_vgc74")
@@ -132,6 +133,10 @@ metadata/_custom_type_script = "uid://cqh3xxrgi3ncc"
 [node name="Background" type="Sprite2D" parent="CameraController" unique_id=1839216904]
 self_modulate = Color(0.41215247, 0.41215247, 0.41215247, 1)
 texture = SubResource("GradientTexture2D_7ae3m")
+
+[node name="EnvironmentVFX" type="Node2D" parent="CameraController" unique_id=738204611]
+script = ExtResource("16_vfx01")
+metadata/_custom_type_script = "uid://c5r1ifbl42wfx"
 
 [node name="Map" type="Node2D" parent="." unique_id=931742534]
 script = ExtResource("4_hunvx")

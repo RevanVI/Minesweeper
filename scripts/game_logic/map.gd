@@ -38,7 +38,6 @@ var _modifier_list: ModifiersList
 var _opened_safe_cells: int = 0
 var _safe_cells: int = 0
 var _rng: RandomNumberGenerator
-var _env_effects: Array[Node] = []
 var _mine_type: MineType
 
 
@@ -66,27 +65,11 @@ func set_modifiers(modifiers: ModifiersList) -> void:
 		environment_color.color = _mine_type.ambient_color
 
 
-func set_mine_type(mine_type: MineType, screen_effects_attach_node: Node2D) -> void:
+func set_mine_type(mine_type: MineType) -> void:
 	_mine_type = mine_type
 	board.tile_set = mine_type.tile_set
 	top_board.tile_set = mine_type.tile_set
 	_build_tileset_coords()
-
-	# clean up old effect before
-	for effect in _env_effects:
-		effect.queue_free()
-	_env_effects = []
-	for item in mine_type.screen_effects:
-		var vfx_node = item.instantiate()
-		_env_effects.append(vfx_node)
-		screen_effects_attach_node.add_child(vfx_node)
-	
-	environment_color.color = mine_type.ambient_color
-	if _modifier_list == null:
-		return
-	var darkened_mode: ModifierDarkScene = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.DARK_SCENE)
-	if darkened_mode:
-		environment_color.color = darkened_mode.dark_color
 
 
 func reset_map_data() -> void:
