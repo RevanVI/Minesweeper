@@ -61,6 +61,11 @@ func reset() -> void:
 
 func undo(count: int) -> void:
 	print("TurnQueue: undo requested for " + str(count) + " turn(s)")
+	if is_turn_processing:
+		# Logic-level guard: undo must never be called while a undo is
+		# being processed.
+		assert(false, "TurnQueue: undo() called while a turn is processing")
+		return
 	is_turn_processing = true
 	undo_started.emit()
 

@@ -10,7 +10,7 @@ signal turn_changed(turn_count: int)
 signal battle_time_changed(battle_time: int)
 signal level_changed(level_title: String)
 signal level_completed()
-signal level_lost(undo_count: int)
+signal level_lost()
 signal paused()
 signal unpaused()
 
@@ -91,8 +91,8 @@ func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	#TODO collect modifiers from all sources
 	_modifier_list = ModifiersList.new()
 	_modifier_list.add_modifiers(level_info.get_modifiers_data())
-	if _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.UNDO_BLOCKED):
-		undo_availability_changed.emit(false)
+	undo_availability_changed.emit(get_undo_status())
+	undo_count_changed.emit(_character.get_undo_count())
 
 	var cursor_lights = find_children("*", "CursorLight", true, false)
 	for light in cursor_lights:
@@ -116,7 +116,6 @@ func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	battle_timer.stop()
 	battle_time = 0
 	battle_time_changed.emit(battle_time)
-	undo_count_changed.emit(_character.get_undo_count())
 	turn_queue.reset()
 	level_changed.emit(level_info.title)
 
@@ -197,10 +196,10 @@ func pause() -> void:
 
 
 func undo() -> void:
-	if get_undo_status() and\
-	(game_state == GameState.BATTLE or \
+	if (game_state == GameState.BATTLE or \
 	game_state == GameState.GAME_OVER ) and \
-	turn_queue.is_undo_possible() and\
+	get_undo_status() and \
+	turn_queue.is_undo_possible() and \
 	turn_queue.is_turn_processing == false:
 		var undo_count = _character.get_undo_count()
 		undo_count -= 1
@@ -231,7 +230,8 @@ func _on_cell_marked(value: bool) -> void:
 
 func _on_cell_opened(cell_type: Map.CellType, opened_obj: Node = null) -> void:
 	if cell_type != Map.CellType.ENEMY:
-		check_board_cleared()
+		# deferred so the win transition never runs inside command execution
+		check_board_cleared.call_deferred()
 
 
 func _on_character_died() -> void:
