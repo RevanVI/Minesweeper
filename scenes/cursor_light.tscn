@@ -159,13 +159,6 @@ _data = {
 &"RESET": SubResource("Animation_yoaqh")
 }
 
-[sub_resource type="Gradient" id="Gradient_8pfud"]
-offsets = PackedFloat32Array(0, 0.52755904, 1)
-colors = PackedColorArray(0.4609949, 0.4609949, 0.4609949, 1, 0.36023623, 0.36023623, 0.36023623, 1, 0.36408392, 0.36408395, 0.36408392, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_xrivr"]
-gradient = SubResource("Gradient_8pfud")
-
 [node name="CursorLight" type="PointLight2D" unique_id=235873977]
 energy = 2.0
 texture = ExtResource("6_ewfcs")
@@ -174,7 +167,3 @@ script = ExtResource("2_g1n0x")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=276973866]
 libraries/ = SubResource("AnimationLibrary_0xggp")
 autoplay = &"L64"
-
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1571213273]
-visible = false
-texture = SubResource("GradientTexture2D_xrivr")
