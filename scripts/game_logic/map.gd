@@ -77,7 +77,7 @@ func set_mine_type(mine_type: MineType) -> void:
 
 func reset_map_data() -> void:
 	# Clears all map data (enemy count, object placement, current state in game)
-	top_board.clear()
+	top_board.reset_layer()
 	board.clear()
 	_enemies_collection = { }
 	_enemies_on_map = { }
@@ -97,7 +97,6 @@ func update_visual_map(gen_seed: int = -1) -> void:
 		_rng.seed = randi()
 
 	top_board.reset_layer()
-	top_board.clear()
 	board.clear()
 	for x in range(size.x):
 		for y in range(size.y):

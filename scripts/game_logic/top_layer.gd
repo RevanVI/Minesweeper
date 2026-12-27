@@ -18,19 +18,26 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_last_delta = delta
-	notify_runtime_tile_data_update()
+	for cell_coords in _cells_to_fade_out.keys():
+		var current_time: float = _cells_to_fade_out[cell_coords][0]
+		var target_time = maxf(current_time - _cells_to_fade_out[cell_coords][2] * _last_delta, 0)
+		_cells_to_fade_out[cell_coords][0] = target_time
+
+	if len(_cells_to_fade_out) != 0:
+		notify_runtime_tile_data_update()
 	_cleanup_cells()
 
 
 func reset_layer() -> void:
 	_cells_to_fade_out.clear()
 	_cells_to_erase.clear()
+	clear()
 
 
 func add_cells_to_fade_out(cells: Array[Vector2i]) -> void:
 	for i in cells:
 		assert(i not in _cells_to_fade_out.keys())
-		_cells_to_fade_out[i] = [0.75, _rng.randf_range(-1.5, -3), _rng.randf_range(0.8, 1.5)]
+		_cells_to_fade_out[i] = [1.0, _rng.randf_range(-1.5, -3), _rng.randf_range(1.0, 2.0)]
 
 
 func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
@@ -40,13 +47,10 @@ func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
 
 
 func _tile_data_runtime_update(coords: Vector2i, tile_data: TileData) -> void:
-	var current_time: float = _cells_to_fade_out[coords][0]
-	var target_time = maxf(current_time - _cells_to_fade_out[coords][2] * _last_delta, 0)
-	var applied_alpha = ease(target_time, _cells_to_fade_out[coords][1])
+	var applied_alpha = ease(_cells_to_fade_out[coords][0], _cells_to_fade_out[coords][1])
 	tile_data.modulate.a = applied_alpha
-	_cells_to_fade_out[coords][0] = target_time
-
-	if target_time <= 0:
+	
+	if _cells_to_fade_out[coords][0] <= 0:
 		_cells_to_erase.append(coords)
 		_cells_to_fade_out.erase(coords)
 
