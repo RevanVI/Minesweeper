@@ -77,6 +77,7 @@ func generate_level(index: int, gen_seed: int = -1) -> void:
 			modifiers_copy.remove_at(rand_index)
 			_modifiers.append(modif)
 
+	assert(len(mine_types) > 0)
 	var mine_type_ind: int = _rng.seed % len(mine_types)
 	_mine_type = mine_types[mine_type_ind]
 	

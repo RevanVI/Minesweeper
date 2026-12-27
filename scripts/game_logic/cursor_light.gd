@@ -33,7 +33,6 @@ func _process(_delta: float) -> void:
 
 
 func _update_light_size() -> void:
-	print(LightSize.keys()[light_size])
 	anim_player.play(str(LightSize.keys()[light_size]))
 
 

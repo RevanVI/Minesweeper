@@ -38,6 +38,8 @@ var _modifier_list: ModifiersList
 var _opened_safe_cells: int = 0
 var _safe_cells: int = 0
 var _rng: RandomNumberGenerator
+var _env_effects: Array[Node] = []
+var _mine_type: MineType
 
 
 @onready var board: TileMapLayer = $Board
@@ -59,16 +61,24 @@ func set_modifiers(modifiers: ModifiersList) -> void:
 
 	var darkened_mode: ModifierDarkScene = _modifier_list.get_modifier_by_tag(ModifierBase.ModifierTag.DARK_SCENE)
 	if darkened_mode:
-		environment_color.color = darkened_mode.dark_color	
+		environment_color.color = darkened_mode.dark_color
+	else:
+		environment_color.color = _mine_type.ambient_color
 
 
 func set_mine_type(mine_type: MineType, screen_effects_attach_node: Node2D) -> void:
+	_mine_type = mine_type
 	board.tile_set = mine_type.tile_set
 	top_board.tile_set = mine_type.tile_set
 	_build_tileset_coords()
 
+	# clean up old effect before
+	for effect in _env_effects:
+		effect.queue_free()
+	_env_effects = []
 	for item in mine_type.screen_effects:
 		var vfx_node = item.instantiate()
+		_env_effects.append(vfx_node)
 		screen_effects_attach_node.add_child(vfx_node)
 	
 	environment_color.color = mine_type.ambient_color
@@ -128,6 +138,7 @@ func _set_number_tile(pos: Vector2i, count: int) -> void:
 		board.set_cell(pos, 0, _hidden_tile)
 	else:
 		var tile_coords: Vector2i
+		assert(count < 8, "Map: tried to set enemy count to " + str(count))
 		if count == 0:
 			tile_coords = _empty_cell_tiles[_rng.rand_weighted(_empty_tiles_weights)]
 		else:
@@ -235,7 +246,6 @@ func get_cell_type(pos: Vector2i) -> CellType:
 
 
 func get_neighbour_cells(pos: Vector2i, closed_unmarked_only: bool = false) -> Array[Vector2i]:
-
 	var neighbours: Array[Vector2i] = []
 	for dir in _directions:
 		var new_pos = pos + dir
@@ -342,9 +352,8 @@ func close_cell(pos: Vector2i) -> void:
 		if cell_data.type != CellType.ENEMY:
 			_opened_safe_cells -= 1
 		cell_data.opened = false
-		top_board.set_cell(pos, 0, _closed_tile)
+		top_board.close_cells([pos], _closed_tile)
 		cell_closed.emit(pos)
-
 
 
 func reveal_empty_neighbours(pos: Vector2i) -> Array[Vector2i]:
@@ -396,7 +405,7 @@ func mark_cell(pos: Vector2i) -> void:
 	elif cell_data.marked == true:
 		print("Cell unmarked: " + str(pos))
 		cell_data.marked = false
-		top_board.set_cell(pos, 0, _closed_tile)
+		top_board.close_cells([pos], _closed_tile)
 		cell_marked.emit(false)
 
 
@@ -473,7 +482,6 @@ func update_enemies() -> void:
 	_enemies_to_update.clear()
 
 
-
 func _build_directions() -> void:
 	_directions.clear()
 	for x in range(-1, 2):
@@ -483,6 +491,9 @@ func _build_directions() -> void:
 
 
 func _build_tileset_coords() -> void:
+	_empty_cell_tiles.clear()
+	_empty_tiles_weights.clear()
+	_numbered_tiles.clear()
 	var atlas_source: TileSetAtlasSource = board.tile_set.get_source(0)
 
 	var ind: int = 0

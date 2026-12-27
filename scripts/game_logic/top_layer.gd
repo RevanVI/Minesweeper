@@ -41,7 +41,7 @@ func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
 
 func _tile_data_runtime_update(coords: Vector2i, tile_data: TileData) -> void:
 	var current_time: float = _cells_to_fade_out[coords][0]
-	var target_time = current_time - _cells_to_fade_out[coords][2] * _last_delta
+	var target_time = maxf(current_time - _cells_to_fade_out[coords][2] * _last_delta, 0)
 	var applied_alpha = ease(target_time, _cells_to_fade_out[coords][1])
 	tile_data.modulate.a = applied_alpha
 	_cells_to_fade_out[coords][0] = target_time
@@ -56,5 +56,13 @@ func _cleanup_cells() -> void:
 		return
 	for i in _cells_to_erase:
 		erase_cell(i)
-	#print("TopLayer: " + str(_cells_to_erase.size()) + " cells erased")
 	_cells_to_erase.clear()
+
+
+func close_cells(cells: Array[Vector2i], tile: Vector2i) -> void:
+	for i in cells:
+		_cells_to_fade_out.erase(i)
+		_cells_to_erase.erase(i)
+		# erase cell to clean up its tile data values
+		erase_cell(i)
+		set_cell(i, 0, tile)
