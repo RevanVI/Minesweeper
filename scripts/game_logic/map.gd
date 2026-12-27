@@ -21,9 +21,9 @@ const ENEMY_COLLECTION_ID = 1
 
 var size: Vector2i = Vector2i(0, 0)
 var _directions: Array[Vector2i] = []
-var _enemies: Dictionary[PackedScene, int] = { }
+var _enemies_collection: Dictionary[PackedScene, int] = { }
 var _enemies_on_map: Dictionary[Vector2i, Enemy] = { }
-var _pending_enemies: Dictionary[Vector2i, PackedScene] = { }
+var _enemies_to_update: Dictionary[Vector2i, PackedScene] = { }
 var _map_data: Array[Array]
 var _modifier_list: ModifiersList
 # Running count of opened safe cells and the total number of safe cells.
@@ -51,9 +51,9 @@ func reset_map_data() -> void:
 	# Clears all map data (enemy count, object placement, current state in game)
 	top_board.clear()
 	board.clear()
-	_enemies = { }
+	_enemies_collection = { }
 	_enemies_on_map = { }
-	_pending_enemies = { }
+	_enemies_to_update = { }
 	_opened_safe_cells = 0
 	_safe_cells = 0
 	top_board.modulate.a = 1
@@ -103,7 +103,7 @@ func reset_enemies() -> void:
 				_map_data[x][y].type = CellType.EMPTY
 				_set_number_tile(Vector2i(x, y), 0)			
 	_enemies_on_map.clear()
-	_pending_enemies.clear()
+	_enemies_to_update.clear()
 
 	# for now this function is not supposed to be run after game start
 	assert(_opened_safe_cells == 0)
@@ -122,12 +122,12 @@ func get_limits_global() -> Rect2:
 
 
 func get_playable_cells_count() -> int:
-	var playable_cells: Array[Vector2i] = []
+	var playable_cells: int = 0
 	for x in range(size.x):
 		for y in range(size.y):
 			if _map_data[x][y].playable:
-				playable_cells.append(Vector2i(x, y))
-	return playable_cells.size()
+				playable_cells += 1
+	return playable_cells
 
 
 func get_closed_cells_count() -> int:
@@ -379,17 +379,17 @@ func start_show() -> void:
 
 
 func create_enemy_collection(enemies: Array[PackedScene]) -> void:
-	_enemies.clear()
+	_enemies_collection.clear()
 	var enemy_scene_collection = board.tile_set.get_source(ENEMY_COLLECTION_ID) \
 	as TileSetScenesCollectionSource
 	for enemy_scene in enemies:
 		var new_id = enemy_scene_collection.create_scene_tile(enemy_scene)
-		_enemies[enemy_scene] = new_id
+		_enemies_collection[enemy_scene] = new_id
 
 
 func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
 	# Data only: scene tiles are spawned later in one batch by update_enemies().
-	_pending_enemies[pos] = enemy_scene
+	_enemies_to_update[pos] = enemy_scene
 	_map_data[pos.x][pos.y].type = CellType.ENEMY
 
 	var neighbours: Array[Vector2i] = get_neighbour_cells(pos)
@@ -403,9 +403,9 @@ func add_enemy(pos: Vector2i, enemy_scene: PackedScene) -> void:
 
 
 func update_enemies() -> void:
-	for pos in _pending_enemies:
-		var enemy_scene: PackedScene = _pending_enemies[pos]
-		var enemy_collection_id: int = _enemies[enemy_scene]
+	for pos in _enemies_to_update:
+		var enemy_scene: PackedScene = _enemies_to_update[pos]
+		var enemy_collection_id: int = _enemies_collection[enemy_scene]
 		board.set_cell(pos, ENEMY_COLLECTION_ID, Vector2i(0, 0), enemy_collection_id)
 
 	# tilemap updates at the end of the frame
@@ -413,7 +413,7 @@ func update_enemies() -> void:
 	# we need to store refs to spawned scenes so force tilemap update with update_internals()
 	board.update_internals()
 
-	for pos in _pending_enemies:
+	for pos in _enemies_to_update:
 		var tile_pos: Vector2 = board.map_to_local(pos)
 		var enemy: Enemy = null
 		for candidate in board.get_children():
@@ -423,7 +423,7 @@ func update_enemies() -> void:
 		assert(enemy != null, "Map: no spawned enemy found for cell " + str(pos))
 		_enemies_on_map[pos] = enemy
 
-	_pending_enemies.clear()
+	_enemies_to_update.clear()
 
 
 func _build_directions() -> void:
