@@ -20,6 +20,9 @@ const ENEMY_COLLECTION_ID = 1
 var _empty_cell_row: int = 0
 var _empty_cell_tiles: Array[Vector2i]
 var _empty_tiles_weights: Array[float]
+
+# tileset coords
+# strictly hardcoded for now
 var _numbered_tiles_row: int = 1
 var _numbered_tiles: Array[Vector2i]
 var _closed_tile: Vector2i = Vector2i(0, 2)
