@@ -65,10 +65,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		
 		cell_pos = map.get_openable_cell_pos(global_pos)
 		if cell_pos != Vector2i(-1, -1):
-			var command = OpenCellsCommand.new(map, cell_pos, _character, self)
+			var command = OpenCellCommand.new(map, cell_pos, _character)
 			turn_queue.add_command(command)
-			var end_turn = EndTurnCommand.new()
-			turn_queue.add_command(end_turn)
+			turn_queue.commit_turn()
 	elif event.is_action_pressed("RightMouseButton"):
 		if game_state != GameState.BATTLE:
 			return
@@ -84,6 +83,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	_character = character
+	if not _character.died.is_connected(_on_character_died):
+		_character.died.connect(_on_character_died)
+	if not _character.revived.is_connected(_on_character_revived):
+		_character.revived.connect(_on_character_revived)
 
 	#TODO collect modifiers from all sources
 	_modifier_list = ModifiersList.new()
@@ -229,6 +232,15 @@ func _on_cell_marked(value: bool) -> void:
 func _on_cell_opened(cell_type: Map.CellType, opened_obj: Node = null) -> void:
 	if cell_type != Map.CellType.ENEMY:
 		check_board_cleared()
+
+
+func _on_character_died() -> void:
+	enter_game_over()
+
+
+func _on_character_revived() -> void:
+	if game_state == GameState.GAME_OVER:
+		revert_game_over()
 
 
 func _on_turn_end(turn: int) -> void:

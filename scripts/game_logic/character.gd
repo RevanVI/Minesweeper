@@ -4,6 +4,7 @@ extends RefCounted
 signal hp_changed(hp: int, max_hp: int)
 signal damaged()
 signal died()
+signal revived()
 
 var _max_hp: int = 5
 var _hp: int = 5
@@ -30,10 +31,13 @@ func take_damage(damage: int) -> bool:
 
 
 func restore_hp(amount: int) -> void:
+	var was_dead: bool = _hp <= 0
 	_hp += amount
 	_hp = min(_hp, _max_hp)
 	print("Character: hp restored" + str(amount))
 	hp_changed.emit(_hp, _max_hp)
+	if was_dead and _hp > 0:
+		revived.emit()
 
 
 func reset() -> void:

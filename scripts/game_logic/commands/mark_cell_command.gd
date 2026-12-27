@@ -12,9 +12,8 @@ func _init(map_ref: Map, pos: Vector2i) -> void:
 	mark_pos = pos
 
 
-func execute() -> Array[Command]:
+func execute() -> void:
 	map.mark_cell(mark_pos)
-	return []
 
 
 func undo() -> void:
