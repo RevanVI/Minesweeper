@@ -39,12 +39,14 @@ func add_cells_to_fade_out(cells: Array[Vector2i]) -> void:
 
 
 func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
+	# this method will be called on every cell in tile map layer
 	if coords in _cells_to_fade_out:
 		return true
 	return false
 
 
 func _tile_data_runtime_update(coords: Vector2i, tile_data: TileData) -> void:
+	# each tile_data here is unique so we can simple edit its values
 	if coords not in _cells_to_fade_out:
 		return
 	var applied_alpha = clamp(ease(_cells_to_fade_out[coords].time_left, _cells_to_fade_out[coords].ease_out_factor), 0.0, 1.0)
