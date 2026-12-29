@@ -9,18 +9,15 @@
 [ext_resource type="Texture2D" uid="uid://de4vrhqdveyu5" path="res://resources/textures/water_tiled.png" id="6_uxbng"]
 [ext_resource type="Texture2D" uid="uid://b7ndihofsaorh" path="res://resources/textures/grass_water_mask_2.png" id="7_bcq7p"]
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_6yjt7"]
-load_path = "res://.godot/imported/fog_256.png-546a8c497595bda9b423b5ea7cc4ace1.ctex"
-
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_jrmwa"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_cd65p"]
 noise_type = 0
 frequency = 0.0308
 fractal_octaves = 3
 fractal_lacunarity = 3.5
 fractal_gain = 0.3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_6avyl"]
-noise = SubResource("FastNoiseLite_jrmwa")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_bcq7p"]
+noise = SubResource("FastNoiseLite_cd65p")
 seamless = true
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_uxbng"]
@@ -28,46 +25,37 @@ load_path = "res://.godot/imported/tile_mask_black.png-aae0df83400b2e14e9ff4413d
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_bcq7p"]
 shader = ExtResource("1_832pi")
-shader_parameter/enable_pixelation = true
-shader_parameter/pixelation_amount = 1
-shader_parameter/OCTAVES = 4
 shader_parameter/tile_mask = SubResource("CompressedTexture2D_uxbng")
+shader_parameter/tile_size = 16.0
 shader_parameter/base_color = Color(0.07791754, 0.08790957, 0.11667981, 1)
-shader_parameter/noise_tex = SubResource("CompressedTexture2D_6yjt7")
+shader_parameter/fog_tex = ExtResource("2_6yjt7")
+shader_parameter/fog_tex_size = 256.0
+shader_parameter/fog_color = Color(0.17954889, 0.19010246, 0.24278203, 1)
+shader_parameter/strength = 2.2
+shader_parameter/use_noise = true
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_bcq7p")
 shader_parameter/noise_tex_size = 512.0
-shader_parameter/fog_color = Color(0.11643451, 0.12647027, 0.16659144, 1)
-shader_parameter/strenght = 3.0
-shader_parameter/use_2 = true
-shader_parameter/noise_tex_2 = SubResource("NoiseTexture2D_6avyl")
 shader_parameter/show_no_color = false
-shader_parameter/show_only_noise_2 = false
+shader_parameter/show_only_noise = false
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_832pi"]
-noise_type = 0
-frequency = 0.0308
-fractal_octaves = 3
-fractal_lacunarity = 3.5
-fractal_gain = 0.3
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_6yjt7"]
-noise = SubResource("FastNoiseLite_832pi")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_xn1xj"]
+noise = SubResource("FastNoiseLite_cd65p")
 seamless = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_6avyl"]
 shader = ExtResource("1_832pi")
-shader_parameter/enable_pixelation = true
-shader_parameter/pixelation_amount = 1
-shader_parameter/OCTAVES = 4
 shader_parameter/tile_mask = ExtResource("3_jrmwa")
+shader_parameter/tile_size = 16.0
 shader_parameter/base_color = Color(0.07791754, 0.08790957, 0.11667981, 1)
-shader_parameter/noise_tex = ExtResource("2_6yjt7")
+shader_parameter/fog_tex = ExtResource("2_6yjt7")
+shader_parameter/fog_tex_size = 256.0
+shader_parameter/fog_color = Color(0.17954889, 0.19010246, 0.24278203, 1)
+shader_parameter/strength = 2.2
+shader_parameter/use_noise = true
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_xn1xj")
 shader_parameter/noise_tex_size = 512.0
-shader_parameter/fog_color = Color(0.11643451, 0.12647027, 0.16659144, 1)
-shader_parameter/strenght = 3.0
-shader_parameter/use_2 = true
-shader_parameter/noise_tex_2 = SubResource("NoiseTexture2D_6yjt7")
 shader_parameter/show_no_color = false
-shader_parameter/show_only_noise_2 = false
+shader_parameter/show_only_noise = false
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_5ap8l"]
 frequency = 0.0163
@@ -80,13 +68,14 @@ seamless_blend_skirt = 1.0
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_xn1xj"]
 shader = ExtResource("4_6avyl")
 shader_parameter/water_color_intensity = 2.28
-shader_parameter/waves_strenght = 0.04
+shader_parameter/waves_strength = 0.04
 shader_parameter/waves_speed = 0.05
 shader_parameter/distortion = 0.01
 shader_parameter/water_texture = ExtResource("6_uxbng")
 shader_parameter/water_mask = ExtResource("5_uxbng")
-shader_parameter/noise = SubResource("NoiseTexture2D_u3xvr")
-shader_parameter/noise_size = 512.0
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_u3xvr")
+shader_parameter/noise_tex_size = 512.0
+shader_parameter/tile_size = 16.0
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_xn1xj"]
 frequency = 0.0163
@@ -99,13 +88,14 @@ seamless_blend_skirt = 1.0
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ahvao"]
 shader = ExtResource("4_6avyl")
 shader_parameter/water_color_intensity = 1.405
-shader_parameter/waves_strenght = 0.02
+shader_parameter/waves_strength = 0.02
 shader_parameter/waves_speed = 0.1
 shader_parameter/distortion = 0.01
 shader_parameter/water_texture = ExtResource("6_uxbng")
 shader_parameter/water_mask = ExtResource("7_bcq7p")
-shader_parameter/noise = SubResource("NoiseTexture2D_vp3sx")
-shader_parameter/noise_size = 512.0
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_vp3sx")
+shader_parameter/noise_tex_size = 512.0
+shader_parameter/tile_size = 16.0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_j2bpy"]
 texture = ExtResource("1_eq7ec")

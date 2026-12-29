@@ -11,22 +11,21 @@ fractal_octaves = 3
 fractal_lacunarity = 3.5
 fractal_gain = 0.3
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_pt1ih"]
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_1mlhd"]
 noise = SubResource("FastNoiseLite_cd65p")
 seamless = true
 
 [resource]
 shader = ExtResource("1_1mlhd")
-shader_parameter/enable_pixelation = true
-shader_parameter/pixelation_amount = 1
-shader_parameter/OCTAVES = 4
 shader_parameter/tile_mask = ExtResource("3_fotkb")
+shader_parameter/tile_size = 16.0
 shader_parameter/base_color = Color(0.08261364, 0.056373782, 0.06621529, 1)
-shader_parameter/noise_tex = ExtResource("2_8syuq")
+shader_parameter/fog_tex = ExtResource("2_8syuq")
+shader_parameter/fog_tex_size = 256.0
+shader_parameter/fog_color = Color(0.36882907, 0.27389336, 0.33322328, 1)
+shader_parameter/strength = 2.2
+shader_parameter/use_noise = true
+shader_parameter/noise_tex = SubResource("NoiseTexture2D_1mlhd")
 shader_parameter/noise_tex_size = 512.0
-shader_parameter/fog_color = Color(0.20439202, 0.14699084, 0.18209106, 1)
-shader_parameter/strenght = 3.0
-shader_parameter/use_2 = true
-shader_parameter/noise_tex_2 = SubResource("NoiseTexture2D_pt1ih")
 shader_parameter/show_no_color = false
-shader_parameter/show_only_noise_2 = false
+shader_parameter/show_only_noise = false
