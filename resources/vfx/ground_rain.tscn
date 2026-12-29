@@ -1,0 +1,64 @@
+[gd_scene format=3 uid="uid://crg66mx3ssyog"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_dhm3e"]
+blend_mode = 1
+
+[sub_resource type="Curve" id="Curve_0nf2j"]
+_limits = [0.0, 0.3, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.86714184, 0, 0, Vector2(0.50476193, 0.3), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.3591392, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_u3xvr"]
+curve = SubResource("Curve_0nf2j")
+
+[sub_resource type="Gradient" id="Gradient_n2xh4"]
+colors = PackedColorArray(1, 1, 1, 0.078431375, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_5ap8l"]
+gradient = SubResource("Gradient_n2xh4")
+
+[sub_resource type="Curve" id="Curve_kfal4"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_ejyf8"]
+_limits = [0.0, 30.0, 0.0, 1.0]
+_data = [Vector2(0, 0.34010154), 0.0, 0.0, 0, 0, Vector2(0.47936505, 16.598984), 0.0, 0.0, 0, 0, Vector2(0.9968253, 0.29949242), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_3c05o"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveXYZTexture" id="CurveXYZTexture_gtkbu"]
+curve_x = SubResource("Curve_kfal4")
+curve_y = SubResource("Curve_ejyf8")
+curve_z = SubResource("Curve_3c05o")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_6c1ly"]
+lifetime_randomness = 0.3
+particle_flag_disable_z = true
+emission_shape_offset = Vector3(0, -200, 0)
+emission_shape = 3
+emission_box_extents = Vector3(450, 1, 1)
+angle_min = 20.000011
+angle_max = 20.000011
+direction = Vector3(2, 5, 0)
+spread = 0.0
+initial_velocity_min = 120.0
+initial_velocity_max = 250.0
+gravity = Vector3(0, 98, 0)
+scale_min = 0.19999999
+scale_curve = SubResource("CurveXYZTexture_gtkbu")
+color_initial_ramp = SubResource("GradientTexture1D_5ap8l")
+alpha_curve = SubResource("CurveTexture_u3xvr")
+
+[node name="GroundRain" type="GPUParticles2D" unique_id=1386985164]
+z_index = 10
+material = SubResource("CanvasItemMaterial_dhm3e")
+amount = 1000
+lifetime = 1.8
+preprocess = 0.5
+visibility_rect = Rect2(-320, -180, 640, 400)
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_6c1ly")

@@ -37,6 +37,9 @@ var _character: Character
 @onready var battle_timer: Timer = $"../BattleTimer"
 @onready var turn_queue: TurnQueue = $TurnQueue
 @onready var camera_controller: CameraController = $"../CameraController"
+@onready var background: Sprite2D = $"../CameraController/Background"
+@onready var environment_vfx: EnvironmentVFX = $"../CameraController/EnvironmentVFX"
+@onready var cursor: CursorMap = $"../CursorMap"
 
 
 func _ready():
@@ -108,10 +111,16 @@ func prepare_battle(level_info: LevelInfo, character: Character) -> void:
 	mark_count_changed.emit(mark_count)
 
 	map_generator = level_info.map_generator
+	map.set_mine_type(level_info.get_mine_type())
 	map.set_modifiers(_modifier_list)
+	environment_vfx.play(level_info.get_mine_type())
 	map_generator.generate_empty_map(map, level_info.get_enemies_data(), _modifier_list, level_info.get_generation_seed())
 	camera_controller.pos_limits = map.get_limits_global()
 	camera_controller.calc_start_position()
+	background.self_modulate = level_info.get_mine_type().background_color
+
+	cursor.set_mine_type(level_info.get_mine_type())
+	cursor.set_map(map)
 
 	battle_timer.stop()
 	battle_time = 0

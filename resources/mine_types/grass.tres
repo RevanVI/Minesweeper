@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MineType" format=3 uid="uid://tt7336ogom4b"]
+
+[ext_resource type="Script" uid="uid://dkhu1ccasfo6v" path="res://scripts/game_logic/mine_type.gd" id="1_ihdbn"]
+[ext_resource type="PackedScene" uid="uid://crg66mx3ssyog" path="res://resources/vfx/ground_rain.tscn" id="1_jf6to"]
+[ext_resource type="TileSet" uid="uid://b0r61l4q1ahw4" path="res://resources/tilesets/bright_pixelart_grass.tres" id="2_jf6to"]
+
+[resource]
+script = ExtResource("1_ihdbn")
+map_name = "Grassland"
+tile_set = ExtResource("2_jf6to")
+background_color = Color(0.15124911, 0.32946077, 0.09594815, 1)
+screen_effects = Array[PackedScene]([ExtResource("1_jf6to")])
+ambient_color = Color(0.4854132, 0.5168665, 0.6512041, 1)
+metadata/_custom_type_script = "uid://dkhu1ccasfo6v"
